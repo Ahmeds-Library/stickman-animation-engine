@@ -155,6 +155,30 @@ def bg_is_magenta(src):
     return np.median(ring) > KEY_HI
 
 
+def is_neutral_grey_box(img_or_path):
+    """Rejects un-keyed cutouts whose foreground is mostly a flat neutral-grey slab (e.g. grey box inside alpha corners)."""
+    im = Image.open(img_or_path).convert("RGBA") if isinstance(img_or_path, str) else img_or_path.convert("RGBA")
+    arr = np.asarray(im, dtype=np.float32)
+    alpha = arr[..., 3]
+    opaque = alpha > 40.0
+    n_op = int(opaque.sum())
+    if n_op < 100:
+        return False, "Too few opaque pixels"
+    rgb = arr[..., :3]
+    ptp = rgb.max(axis=2) - rgb.min(axis=2)
+    mean_c = rgb.mean(axis=2)
+    grey_m = opaque & (ptp < 18.0) & (mean_c > 60.0) & (mean_c < 200.0)
+    grey_ratio = float(grey_m.sum()) / float(n_op)
+    if grey_ratio > 0.40:
+        luma = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
+        dx = np.abs(np.diff(luma, axis=1, prepend=luma[:, :1]))
+        dy = np.abs(np.diff(luma, axis=0, prepend=luma[:1, :]))
+        edge_density = float(((dx > 12.0) | (dy > 12.0))[opaque].mean())
+        if edge_density < 0.12:
+            return True, f"Un-keyed neutral-grey box ({grey_ratio*100:.1f}% flat grey, edge_density={edge_density:.3f} < 0.12)"
+    return False, "OK"
+
+
 def extract(src, pad=10):
     """Nano Banana honours the magenta background about nine times in ten; the
     rest come back on plain white. Pick the method that matches what actually
@@ -163,9 +187,14 @@ def extract(src, pad=10):
     holes stay filled -- fine for the simple shapes that tend to come back
     this way, and the reason magenta is still the default)."""
     if bg_is_magenta(src):
-        return key(src, pad=pad), "magenta"
-    from cutout import cutout
-    return cutout(src, pad=pad), "white"
+        out_im, mode = key(src, pad=pad), "magenta"
+    else:
+        from cutout import cutout
+        out_im, mode = cutout(src, pad=pad), "white"
+    is_grey, reason = is_neutral_grey_box(out_im)
+    if is_grey:
+        raise ValueError(f"NEUTRAL_GREY_BOX_REJECTED ({os.path.basename(src)}): {reason}")
+    return out_im, mode
 
 
 def demo():

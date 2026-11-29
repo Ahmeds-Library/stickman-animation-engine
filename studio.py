@@ -527,10 +527,17 @@ Examples:
     p_create.add_argument("--suggest", action="store_true", help="Suggest viral hooks, RPM data, and thumbnail concepts before running")
     p_create.add_argument("--out-dir", default=None, help="Target project root directory (default: ~/StickmanHybrid/<slug>)")
 
+    # 10. Anti-Regression Test Suite
+    subparsers.add_parser("test", help="Run fast offline anti-regression test suite (tests/test_engine_regression.py)")
+
     args = parser.parse_args()
 
     if args.command == "doctor":
         run_doctor()
+    elif args.command == "test":
+        test_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "test_engine_regression.py")
+        res = subprocess.run([sys.executable, "-B", "-m", "unittest", test_file, "-v"])
+        sys.exit(res.returncode)
     elif args.command == "gate":
         run_gate(args)
     elif args.command == "storyboard":

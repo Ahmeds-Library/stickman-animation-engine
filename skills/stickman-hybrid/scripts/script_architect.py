@@ -446,6 +446,21 @@ def compile_pipeline_files(script_branch, out_dir, is_shorts=False, style_tag="b
                 shot_num += 1
 
     # Write SHOTS.tsv and ELEMENTS.tsv
+    GENERIC_TEMPLATE_PAT = re.compile(
+        r"(?:sequence\s+stage\s+\d+|empty\s+landscapes\s+and\s+nature\s+reclaiming|detailed\s+architectural\s+breakdown\s+and\s+botanical\s+rewilding)",
+        re.IGNORECASE,
+    )
+    EMPTY_TOPIC_PAT = re.compile(
+        r"\b(?:deserted|abandoned|empty|vanish(?:ed|es|ing)?|disappear(?:ed|s|ing)?|after\s+humans?|without\s+humans?|no\s+humans?|no\s+people|post-human|uninhabited|void\s+of\s+humans|lunar|moon\s+surface)\b",
+        re.IGNORECASE,
+    )
+    for sr in shots_rows:
+        p_txt = sr.get("prompt", "")
+        if GENERIC_TEMPLATE_PAT.search(p_txt):
+            raise ValueError(f"Generic loop template prompt banned in SHOTS.tsv ({sr.get('id')}): {p_txt[:90]}")
+        if EMPTY_TOPIC_PAT.search(p_txt) and "completely deserted" not in p_txt.lower():
+            sr["prompt"] = f"{p_txt.rstrip(' .')}. Completely deserted, zero people, no humans, no crowds, no cafes."
+
     shots_tsv_path = os.path.join(out_dir, "SHOTS.tsv")
     elements_tsv_path = os.path.join(out_dir, "ELEMENTS.tsv")
     if shots_rows:

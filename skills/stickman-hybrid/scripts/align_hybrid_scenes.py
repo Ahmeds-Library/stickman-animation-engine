@@ -47,22 +47,62 @@ SYNONYM_DICTIONARY = {
     "times": ["times", "time", "orbit", "circumnavigate", "wave", "pulse"],
 }
 
-NUMBER_WORD_MAP = {
-    "1": ["one", "first"], "2": ["two", "second"], "3": ["three", "third"], "4": ["four", "fourth"],
-    "5": ["five", "fifth"], "6": ["six", "sixth"], "7": ["seven", "seventh"], "8": ["eight", "eighth"],
-    "9": ["nine", "ninth"], "10": ["ten", "tenth"], "11": ["eleven"], "12": ["twelve"],
-    "13": ["thirteen", "thirteenth"], "14": ["fourteen"], "15": ["fifteen"], "16": ["sixteen"],
-    "17": ["seventeen"], "18": ["eighteen"], "19": ["nineteen"], "20": ["twenty"],
-    "30": ["thirty"], "40": ["forty"], "50": ["fifty"], "60": ["sixty"], "70": ["seventy"],
-    "80": ["eighty"], "90": ["ninety"], "100": ["hundred"], "1000": ["thousand"],
-    "1000000": ["million"], "1000000000": ["billion"],
-    "194": ["one", "hundred", "ninety", "four", "194"],
-    "200": ["two", "hundred", "200"],
-    "3000": ["three", "thousand", "3000"],
-    "310": ["three", "hundred", "ten", "310"],
-    "4": ["four", "fourth", "4"],
-    "1/13": ["thirteenth", "thirteen", "fraction", "earth"],
+_ONES_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+               "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+               "seventeen", "eighteen", "nineteen"]
+_TENS_WORDS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+_ORDINAL_MAP = {
+    1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth",
+    6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth",
+    11: "eleventh", 12: "twelfth", 13: "thirteenth", 20: "twentieth",
+    30: "thirtieth", 40: "fortieth", 50: "fiftieth", 100: "hundredth",
 }
+
+
+def _int_to_words_list(n):
+    if n < 0:
+        return []
+    if n < 20:
+        return [_ONES_WORDS[n]]
+    if n < 100:
+        t, r = divmod(n, 10)
+        return [_TENS_WORDS[t]] + ([_ONES_WORDS[r]] if r else [])
+    if n < 1000:
+        h, r = divmod(n, 100)
+        return [_ONES_WORDS[h], "hundred"] + (_int_to_words_list(r) if r else [])
+    for scale_val, scale_name in ((1_000_000_000, "billion"), (1_000_000, "million"), (1_000, "thousand")):
+        if n >= scale_val:
+            q, r = divmod(n, scale_val)
+            return _int_to_words_list(q) + [scale_name] + (_int_to_words_list(r) if r else [])
+    return []
+
+
+def number_to_words_tokens(num_str):
+    """Programmatic number-to-words converter for any integer, year, percentage, or fraction."""
+    raw = str(num_str).strip().replace(",", "")
+    tokens = {raw.rstrip("%")}
+    if raw.endswith("%"):
+        tokens.add("percent")
+        raw = raw[:-1]
+    if "/" in raw:
+        for p in raw.split("/"):
+            tokens.update(number_to_words_tokens(p))
+        return tokens
+    try:
+        val = int(float(raw))
+    except ValueError:
+        return tokens
+    tokens.update(_int_to_words_list(val))
+    if val in _ORDINAL_MAP:
+        tokens.add(_ORDINAL_MAP[val])
+    if 1000 <= val <= 2099:
+        hi, lo = divmod(val, 100)
+        tokens.update(_int_to_words_list(hi))
+        tokens.update(_int_to_words_list(lo))
+    return tokens
+
+
+NUMBER_WORD_MAP = {str(k): sorted(number_to_words_tokens(str(k))) for k in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 50, 100, 1000, 10000)}
 
 CARD_ARCHETYPES = (
     "card", "card_stat", "card_phrase", "card_strike_replace", "strike_replace",
@@ -97,14 +137,7 @@ def find_card_spoken_trigger(cue_str, row, words_list, line_words, cur_t0=0.0):
     words_in_card = [w.lower() for w in re.findall(r"[a-zA-Z]{3,}", comb)]
     search_terms = set(words_in_card)
     for num in nums:
-        n_clean = num.replace(",", "")
-        if n_clean in NUMBER_WORD_MAP:
-            search_terms.update(NUMBER_WORD_MAP[n_clean])
-        search_terms.add(n_clean)
-        if "/" in n_clean:
-            for p in n_clean.split("/"):
-                if p in NUMBER_WORD_MAP:
-                    search_terms.update(NUMBER_WORD_MAP[p])
+        search_terms.update(number_to_words_tokens(num))
 
     for w in list(search_terms):
         if w in SYNONYM_DICTIONARY:

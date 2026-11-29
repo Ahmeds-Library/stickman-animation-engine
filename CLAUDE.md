@@ -77,4 +77,8 @@ Follow `skills/stickman-hybrid/PLAYBOOK.md` Rules 1–45:
   - Single still frame test (`--frame T`) first before full video render. **Never render final video without user explicit command!**
 - **Stage 7 (Viral SEO & Automated Upload Packaging)**: Run `social_packager.py` and `thumbnail_generator.py` to auto-populate `UPLOAD_PACK/` with `thumbnail_16x9.png`, `thumbnail_9x16.png`, `METADATA.json`, and `POSTING_GUIDE.md`. Explore trending topics via `studio.py trends`.
 
+## Permanent Anti-Regression Governance Lock
+- **Ban Ad-Hoc Bypass Scripts**: NEVER create `build_*.py` scratch scripts that overwrite `SCENES_HYBRID.tsv` or `SHOTS.tsv` outside `script_architect.py` / `pipeline_dual.py`.
+- **Mandatory Regression Lock**: After ANY edit to `skills/stickman-hybrid/scripts/` or `skills/vox-doc-sound/scripts/`, you MUST run `python3 studio.py test` and achieve **0 failures** before considering the edit complete.
+
 Prerequisite: Flow Connector extension CLI (`flow-auto`). Never ask for API keys in chat.

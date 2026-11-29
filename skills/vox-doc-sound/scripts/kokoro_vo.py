@@ -103,6 +103,31 @@ def synthesize_line(pipe, text, voice="am_michael", speed=1.0):
     return _trim_and_fade(np.concatenate(chunks), sr=24000)
 
 
+def ensure_fresh_takes(lines_path, takes_dir, voice="am_michael", speed=1.0, force=False):
+    """Invalidates stale takes/*.wav whenever LINES.tsv (or voice/speed) changes."""
+    import hashlib
+    os.makedirs(takes_dir, exist_ok=True)
+    h = hashlib.sha256()
+    with open(lines_path, "rb") as f:
+        h.update(f.read())
+    h.update(f"|{voice}|{speed}".encode("utf-8"))
+    cur_hash = h.hexdigest()
+    hash_file = os.path.join(takes_dir, "lines.sha256")
+    prev_hash = open(hash_file, encoding="utf-8").read().strip() if os.path.exists(hash_file) else ""
+    invalidated = False
+    if force or (prev_hash != cur_hash):
+        for fn in os.listdir(takes_dir):
+            if fn.endswith(".wav"):
+                try:
+                    os.remove(os.path.join(takes_dir, fn))
+                    invalidated = True
+                except Exception:
+                    pass
+        with open(hash_file, "w", encoding="utf-8") as hf:
+            hf.write(cur_hash)
+    return invalidated, cur_hash
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lines")
@@ -114,7 +139,9 @@ def main():
     a = ap.parse_args()
     from kokoro import KPipeline
     pipe = KPipeline(lang_code=a.lang)
-    os.makedirs(a.out, exist_ok=True)
+    invalidated, _ = ensure_fresh_takes(a.lines, a.out, voice=a.voice, speed=a.speed, force=a.force)
+    if invalidated:
+        print(f"🔄 LINES.tsv changed — invalidated stale takes in {a.out}/", flush=True)
     with open(a.lines, encoding="utf-8") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     for r in rows:

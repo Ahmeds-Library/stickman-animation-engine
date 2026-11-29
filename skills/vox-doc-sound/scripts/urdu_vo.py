@@ -219,10 +219,24 @@ def main():
         ]
 
     out_wav = os.path.join(out_dir, args.out)
+    target_dir = os.path.dirname(os.path.abspath(out_wav))
+    os.makedirs(target_dir, exist_ok=True)
+    import hashlib
+    h = hashlib.sha256(("\n".join(lines) + f"|{args.voice}|{args.speed}").encode("utf-8")).hexdigest()
+    hash_file = os.path.join(target_dir, ".urdu_lines.sha256")
+    prev_h = open(hash_file, encoding="utf-8").read().strip() if os.path.exists(hash_file) else ""
+    if prev_h != h:
+        for stale in (out_wav, os.path.join(target_dir, "WORDS.tsv")):
+            if os.path.exists(stale):
+                try:
+                    os.remove(stale)
+                except Exception:
+                    pass
+        with open(hash_file, "w", encoding="utf-8") as hf:
+            hf.write(h)
     vo_wav, vo_tsv, manifest = synthesize_urdu_script(lines, out_wav=out_wav, voice=args.voice, speed=args.speed)
 
     if args.align or args.project:
-        target_dir = os.path.dirname(os.path.abspath(vo_wav))
         words_tsv = os.path.join(target_dir, "WORDS.tsv")
         run_alignment(vo_wav, vo_tsv, out_words=words_tsv)
 

@@ -585,21 +585,115 @@ def evaluate_video(filepath, expected_res=(1920, 1080)):
     except Exception:
         pass
 
-    # 6. Forensic Outro Overlap with VO (F_OUTRO_OVERLAPS_VO: -30 pts, instant FAIL)
-    if not is_short_vid and os.path.exists(words_file_vid):
+    # 6. Forensic Outro Overlap with VO (F_OUTRO_OVERLAPS_VO: -35 pts, instant FAIL)
+    if not is_short_vid:
         final_w_end = 0.0
-        try:
-            with open(words_file_vid, encoding="utf-8") as wf:
-                for wr in csv.DictReader(wf, delimiter="\t"):
-                    final_w_end = max(final_w_end, float(wr.get("end", 0.0)))
-        except Exception:
-            pass
+        if os.path.exists(words_file_vid):
+            try:
+                with open(words_file_vid, encoding="utf-8") as wf:
+                    for wr in csv.DictReader(wf, delimiter="\t"):
+                        final_w_end = max(final_w_end, float(wr.get("end", 0.0)))
+            except Exception:
+                pass
+        vo_wav_vid = os.path.join(active_pipe_dir, "VO.wav")
+        if os.path.exists(vo_wav_vid):
+            try:
+                import wave
+                with wave.open(vo_wav_vid, "rb") as wvf:
+                    final_w_end = max(final_w_end, wvf.getnframes() / float(wvf.getframerate()))
+            except Exception:
+                pass
         if final_w_end > 0.0:
             outro_start = duration - 8.0
             if outro_start < final_w_end + 0.30:
-                score -= 30
-                deductions.append(f"[-30 pts] F_OUTRO_OVERLAPS_VO: Outro starts at {outro_start:.2f}s, overwriting VO ending at {final_w_end:.2f}s (required outro >= {final_w_end + 0.30:.2f}s)")
+                score -= 35
+                deductions.append(f"[-35 pts] F_OUTRO_OVERLAPS_VO: Outro starts at {outro_start:.2f}s, overwriting VO ending at {final_w_end:.2f}s (required outro >= {final_w_end + 0.30:.2f}s)")
                 print(f"❌ F_OUTRO_OVERLAPS_VO: Outro start {outro_start:.2f}s < narration end {final_w_end:.2f}s + 0.30s")
+
+    # 6b. Audio-to-WORDS.tsv Parity, Semantic SHOTS.tsv, Neutral-Grey Cutout, Empty Split & Brand Logo Guards (-35 pts each)
+    try:
+        import validate_pipeline as vp
+        ok_sem, errs_sem = vp.validate_shots_semantic_integrity(active_pipe_dir)
+        if not ok_sem:
+            score -= 35
+            deductions.append(f"[-35 pts] F_GENERIC_SHOT_TEMPLATES: {'; '.join(errs_sem[:2])}")
+            print(f"❌ F_GENERIC_SHOT_TEMPLATES: {errs_sem[0]}")
+
+        vo_wav_p = os.path.join(active_pipe_dir, "VO.wav")
+        mix_wav_p = os.path.join(active_pipe_dir, "mix_pro.wav")
+        lines_tsv_p = os.path.join(active_pipe_dir, "LINES.tsv")
+        audio_probe = mix_wav_p if os.path.exists(mix_wav_p) else vo_wav_p
+        if os.path.exists(audio_probe) and os.path.exists(words_file_vid):
+            lines_rows = list(csv.DictReader(open(lines_tsv_p, encoding="utf-8", errors="ignore"), delimiter="\t")) if os.path.exists(lines_tsv_p) else []
+            vo_dur_v = duration
+            if os.path.exists(vo_wav_p):
+                try:
+                    import wave
+                    with wave.open(vo_wav_p, "rb") as wvf:
+                        vo_dur_v = wvf.getnframes() / float(wvf.getframerate())
+                except Exception:
+                    pass
+            spot_errs = vp._whisper_audio_spot_check(audio_probe, words_file_vid, lines_rows, vo_dur_v)
+            if spot_errs:
+                score -= 35
+                deductions.append(f"[-35 pts] F_AUDIO_SCRIPT_MISMATCH: {'; '.join(spot_errs[:2])}")
+                print(f"❌ F_AUDIO_SCRIPT_MISMATCH: {spot_errs[0]}")
+
+        cut_dir_v = os.path.join(active_pipe_dir, "elements", "cut")
+        elem_tsv_v = os.path.join(active_pipe_dir, "ELEMENTS.tsv")
+        decl_v = set()
+        if os.path.exists(elem_tsv_v):
+            for er in csv.DictReader(open(elem_tsv_v, encoding="utf-8", errors="ignore"), delimiter="\t"):
+                eid = os.path.splitext((er.get("id") or "").strip())[0].lower()
+                if eid:
+                    decl_v.add(eid)
+        if os.path.isdir(cut_dir_v):
+            grey_hits, brand_hits, undecl_hits = [], [], []
+            # Check stickers actually referenced in SCENES_HYBRID.tsv
+            used_stks = set()
+            if os.path.exists(scenes_file):
+                for sr in csv.DictReader(open(scenes_file, encoding="utf-8", errors="ignore"), delimiter="\t"):
+                    im_s = (sr.get("img") or "").strip()
+                    if im_s.endswith(".png") and "shots/" not in im_s:
+                        used_stks.add(os.path.basename(im_s))
+            for fn in sorted(used_stks):
+                slug_f = os.path.splitext(fn)[0].lower()
+                if slug_f in vp.BANNED_BRAND_ASSETS:
+                    brand_hits.append(fn)
+                elif decl_v and slug_f not in decl_v:
+                    undecl_hits.append(fn)
+                fp = os.path.join(cut_dir_v, fn)
+                if os.path.exists(fp):
+                    ok_c, reason_c = vp.inspect_sticker_cutout_quality(fp)
+                    if not ok_c and "neutral-grey" in reason_c.lower():
+                        grey_hits.append(f"{fn}: {reason_c}")
+            if grey_hits:
+                score -= 35
+                deductions.append(f"[-35 pts] F_UNKEYED_GREY_BOX: {'; '.join(grey_hits[:2])}")
+                print(f"❌ F_UNKEYED_GREY_BOX: {grey_hits[0]}")
+            if brand_hits or undecl_hits:
+                score -= 35
+                deductions.append(f"[-35 pts] F_BANNED_BRAND_ASSET: banned={brand_hits[:3]}, undeclared={undecl_hits[:3]}")
+                print(f"❌ F_BANNED_BRAND_ASSET: banned={brand_hits[:3]}, undeclared={undecl_hits[:3]}")
+
+        # Check empty split_compare cards
+        if os.path.exists(scenes_file):
+            sc_rows_v = list(csv.DictReader(open(scenes_file, encoding="utf-8", errors="ignore"), delimiter="\t"))
+            cut_slugs_v = {os.path.splitext(fn)[0].lower() for fn in os.listdir(cut_dir_v) if fn.endswith(".png")} if os.path.isdir(cut_dir_v) else set()
+            for idx_r, r_v in enumerate(sc_rows_v):
+                im_v = (r_v.get("img") or "").strip()
+                if im_v.split(":")[0].strip().lower().startswith("split_"):
+                    has_ov = (idx_r + 1 < len(sc_rows_v) and (sc_rows_v[idx_r + 1].get("cue") or "").strip().startswith("+"))
+                    side_toks = set(re.findall(r"[a-z]{3,}", im_v.lower()))
+                    side_stems = side_toks | {t[:-1] for t in side_toks if len(t) > 3 and t.endswith("s")}
+                    has_lit = any(any(t in side_stems for t in sl.split("_") if len(t) >= 3) for sl in cut_slugs_v)
+                    if not has_ov and not has_lit:
+                        score -= 35
+                        deductions.append(f"[-35 pts] F_EMPTY_CARD_STICKERS: Split card '{r_v.get('cue')}' has 0 stickers")
+                        print(f"❌ F_EMPTY_CARD_STICKERS: Split card '{r_v.get('cue')}' has 0 stickers")
+                        break
+    except Exception as e:
+        print(f"⚠️ Deep parity audit notice: {e}")
 
     # 7. Forensic Top-Left Era Pill Inspection (F_TOP_PILL_PRESENT: -20 pts)
     pill_detected = False
@@ -1254,10 +1348,13 @@ def audit_year_count_roll(filepath, scenes_path, words_map, duration, is_short=F
             tok = os.path.splitext(os.path.basename(img))[0].split(":")[0].strip()
             if tok in ("card", "card_stat", "card_phrase", "split_compare", "split_contrast", "scale_compare", "strike_replace"):
                 text = (r.get("text") or "").strip()
-                # Check for 4-digit calendar years: 1000-2099 or accompanied by BC/BCE/AD/CE
-                m_year = re.search(r'\b(1[0-9]{3}|20[0-2][0-9])\b|\b(\d{1,4})\s*(?:AD|BC|BCE|CE)\b', text, re.IGNORECASE)
+                # Check for 4-digit calendar years (1000-2099) OR timeline unit labels (HOUR 6, DAY 3, YEAR 50)
+                m_year = re.search(
+                    r'\b(1[0-9]{3}|20[0-2][0-9])\b|\b(\d{1,4})\s*(?:AD|BC|BCE|CE)\b|\b(?:HOUR|DAY|WEEK|MONTH|YEAR|STAGE|ACT|PART|STEP)\s+(\d+)\b',
+                    text, re.IGNORECASE
+                )
                 if m_year:
-                    target_year = m_year.group(1) or m_year.group(2)
+                    target_year = m_year.group(1) or m_year.group(2) or m_year.group(3)
                     year_cards.append((cue, cur_t0, target_year, text))
 
     if not year_cards:
@@ -1833,8 +1930,9 @@ def main():
         all_deductions.extend(pipe_res.get("deductions", []))
         all_warnings.extend(pipe_res.get("warnings", []))
         
-        m_file = f"{slug}_master_16x9.mp4"
-        s_file = f"{slug}_shorts_9x16.mp4"
+        import glob as _glob
+        m_file = next((p for p in [f"{slug}_master_16x9.mp4"] + sorted(_glob.glob("*_long_16x9.mp4")) if os.path.exists(p)), f"{slug}_master_16x9.mp4")
+        s_file = next((p for p in [f"{slug}_shorts_9x16.mp4"] + sorted(_glob.glob("*_short_9x16.mp4")) if os.path.exists(p)), f"{slug}_shorts_9x16.mp4")
         
         if os.path.exists(m_file):
             print("\n--- Master Video Deliverable ---")
@@ -1866,8 +1964,10 @@ def main():
             total_penalty += 8
 
     if deliverable_scores:
-        # Cap final score by worst pipeline/deliverable deductions so neither Short nor Long can hide defects
+        # Cap final score by worst deliverable AND subtract any unique pipeline-level deductions
         final_rl_score = max(0, min(100, min(deliverable_scores) if len(deliverable_scores) > 1 else int(deliverable_scores[0])))
+        if total_penalty > 0 and final_rl_score > max(0, 100 - total_penalty):
+            final_rl_score = max(0, 100 - total_penalty)
     else:
         final_rl_score = max(0, min(100, 100 - total_penalty))
 

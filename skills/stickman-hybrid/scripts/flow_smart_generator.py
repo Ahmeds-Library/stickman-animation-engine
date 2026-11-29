@@ -73,10 +73,9 @@ def get_style_tokens(look_override=None):
                 return body.strip()
     return (
         "hand-drawn 2D cartoon illustration for a history explainer channel, crisp dark ink outlines, "
-        "flat editorial colours with gentle grounded contact shadows under feet and objects, a bright airy "
-        "natural colour palette: clear light blue skies, fresh greens, clean bright whites, cream walls, "
-        "balanced cheerful daylight without milky haze or bleached overexposure. Borderless full-bleed frame. "
-        "People are simple pure-white round-head stick-figure characters with dot eyes and thin black stick limbs."
+        "flat editorial colours with gentle grounded contact shadows, crisp natural lighting, "
+        "clear skies, clean pigments, without milky haze or bleached overexposure. Borderless full-bleed frame. "
+        "Any characters shown are simple pure-white round-head stick-figure characters with dot eyes and thin black stick limbs."
     )
 
 NEGATIVE_PROMPT = (
@@ -360,14 +359,32 @@ def generate_smart(prompt, aspect, target_path, is_sticker=False, max_retries=3)
                         pm_failed = True
                         msg = "Photometric QA failed: " + "; ".join(pm.get("failures", []))
                         fail_txt = " ".join(pm.get("failures", [])).lower()
-                        if "dark" in fail_txt or "gloomy" in fail_txt or "heavy" in fail_txt:
+                        is_empty_sc = bool(re.search(
+                            r"\b(?:deserted|abandoned|empty|vanish(?:ed|es|ing)?|disappear(?:ed|s|ing)?|after\s+humans?|without\s+humans?|no\s+humans?|no\s+people|post-human|uninhabited|void\s+of\s+humans|lunar|moon\s+surface|aerial\s+view|satellite)\b",
+                            current_prompt, re.IGNORECASE
+                        ))
+                        is_dark_sc = bool(re.search(
+                            r"\b(?:blackout|darkness|ink-black|night|subway|tunnel|underground|storm|lunar|moon|space|apocalyp)\b",
+                            current_prompt, re.IGNORECASE
+                        ))
+                        if is_empty_sc:
                             pm_repair_cues = (
-                                "bright cheerful open airy 2D editorial daylight, clean light blue sky and pastel cream tones, "
-                                "gentle light grounded shadows only, pure flat white stickman heads, zero dark gloomy shading"
+                                "completely deserted, zero people, no humans, no crowds, no cafes, "
+                                "crisp dark ink outlines, readable flat editorial 2D colors, zero milky haze"
+                            )
+                        elif is_dark_sc:
+                            pm_repair_cues = (
+                                "crisp dark ink outlines, readable flat 2D editorial colors, clear silhouette contrast, "
+                                "zero milky haze, borderless edge-to-edge full bleed"
+                            )
+                        elif "dark" in fail_txt or "gloomy" in fail_txt or "heavy" in fail_txt:
+                            pm_repair_cues = (
+                                "bright airy 2D editorial daylight, clean light blue sky, "
+                                "gentle grounded contact shadows only, zero dark gloomy shading"
                             )
                         else:
                             pm_repair_cues = (
-                                "crisp saturated flat 2D editorial colors, unbleached sunlit pigments, gentle grounded contact shadows, "
+                                "crisp saturated flat 2D editorial colors, unbleached pigments, gentle grounded contact shadows, "
                                 "zero milky haze, zero white bloom, borderless edge-to-edge full bleed"
                             )
                 if ok:

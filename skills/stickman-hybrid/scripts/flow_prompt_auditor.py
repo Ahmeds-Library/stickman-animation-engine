@@ -56,11 +56,21 @@ DAYLIGHT_STAGE_ANCHOR = (
 
 SUNSET_RICH_ANCHOR = (
     "warm golden-amber 2D editorial sunset sky with bright readable colors, "
-    "gentle grounded contact shadows, open cheerful depth, zero dark gloomy shadows or milky fog"
+    "gentle grounded contact shadows, zero dark gloomy shadows or milky fog"
 )
 
 SUNSET_SCENE_PAT = re.compile(
     r"\b(?:sunset|dusk|evening|twilight|crisis|nightfall|amber sky)\b",
+    flags=re.IGNORECASE,
+)
+
+EMPTY_WORLD_PAT = re.compile(
+    r"\b(?:deserted|abandoned|empty|vanish(?:ed|es|ing)?|disappear(?:ed|s|ing)?|after\s+humans?|without\s+humans?|no\s+humans?|no\s+people|post-human|uninhabited|void\s+of\s+humans|lunar|moon\s+surface|aerial\s+view|satellite)\b",
+    flags=re.IGNORECASE,
+)
+
+DARK_MOOD_PAT = re.compile(
+    r"\b(?:blackout|darkness|ink-black|night|subway|tunnel|underground|storm|lunar|moon|space|apocalyp)\b",
     flags=re.IGNORECASE,
 )
 
@@ -145,7 +155,7 @@ LOOK_DIRECTIVES = {
     "casually_explained": "ultra-minimal 2D stick figure illustration, clean thin black vector strokes on white background",
     "minute_physics": "hand-drawn whiteboard and textured paper sketch explainer, animated black felt marker strokes",
     "painted": "2D illustrated graphic-novel style, detailed hand-painted backgrounds with realistic perspective",
-    "bright": "hand-drawn 2D flat cartoon palette, light cream walls, cheerful daylight",
+    "bright": "clean dark ink outlines, flat editorial colors with soft grounded shadows, crisp natural lighting",
 }
 
 def audit_and_enhance_prompt(prompt, is_sticker=False, is_ancient=False, space="auto", ref_char=None, look=None, cast_anchors=None, aspect="9:16"):
@@ -153,7 +163,9 @@ def audit_and_enhance_prompt(prompt, is_sticker=False, is_ancient=False, space="
     clean canonical stickman anatomy, enforces token-0 vertical framing (<1200 chars), and appends surgical negatives.
     """
     raw_clean = strip_lazy_adjectives(sanitize_policy_words(str(prompt or "").strip()))
-    if not is_sticker and "no people" not in raw_clean.lower():
+    is_empty_world = bool(EMPTY_WORLD_PAT.search(raw_clean))
+    is_dark_scene = bool(DARK_MOOD_PAT.search(raw_clean))
+    if not is_sticker and not is_empty_world:
         raw_clean = inline_rewrite_stickman_roles(raw_clean)
 
     # 0. Inject immutable cast_anchor verbatim when recurring ref character matches
@@ -184,15 +196,18 @@ def audit_and_enhance_prompt(prompt, is_sticker=False, is_ancient=False, space="
             r"\b(?:stickman|stick figure|stick-figure|white ball head|person|people|man|woman|child|boy|girl|human|caveman|worker|doctor|scientist|farmer|citizen|merchant|scribe|detective|soldier|villager|archaeologist|scholar|king|queen|emperor|priest|monk|god|goddess|deity|crowd|audience|warrior|leader|ruler|peasant|pastor|prophet|historian)\b",
             raw_clean, re.IGNORECASE,
         ))
-        wants_stickman = ("no people" not in raw_clean.lower()) and (
+        wants_stickman = (not is_empty_world) and (
             has_char_kw or (ref_char and ref_char != "-")
         )
-        if wants_stickman and "pure flat crisp white round head" not in raw_clean.lower():
+        if is_empty_world:
+            if "completely deserted" not in raw_clean.lower():
+                addons.append("completely deserted, zero people, no humans, no crowds, no cafes")
+        elif wants_stickman and "pure flat crisp white round head" not in raw_clean.lower():
             addons.append(STICKMAN_ANATOMY_ANCHOR)
         if SUNSET_SCENE_PAT.search(raw_clean):
             if "golden-amber" not in raw_clean.lower():
                 addons.append(SUNSET_RICH_ANCHOR)
-        elif look != "night" and "airy editorial daylight" not in raw_clean.lower():
+        elif look != "night" and not is_dark_scene and "airy editorial daylight" not in raw_clean.lower():
             addons.append(DAYLIGHT_STAGE_ANCHOR)
 
         if look and look in LOOK_DIRECTIVES:

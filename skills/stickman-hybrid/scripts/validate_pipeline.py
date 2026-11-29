@@ -221,9 +221,14 @@ def measure_shot_photometrics(img_path, scene_mood="auto", prompt=""):
 
         clip_pct = float(filtered_clip.mean()) * 100.0
         mood_txt = f"{scene_mood} {prompt}".lower()
-        mood = "sunset" if any(k in mood_txt for k in ("sunset", "dusk", "evening", "twilight", "night", "crisis")) else "daylight"
+        if any(k in mood_txt for k in ("blackout", "darkness", "ink-black", "night", "subway", "tunnel", "underground", "lunar", "moon", "space", "apocalyp")):
+            mood = "dark_apoc"
+        elif any(k in mood_txt for k in ("sunset", "dusk", "evening", "twilight", "crisis")):
+            mood = "sunset"
+        else:
+            mood = "daylight"
 
-        # Bright 2D editorial calibration (airy daylight B=60-82, gentle shadows 5-28%; sunset B=44-68)
+        # Bright 2D editorial calibration (mood-aware: blackout/space/apocalypse scenes allow darker tones)
         failures = []
         warnings = []
         if mood == "daylight":
@@ -235,6 +240,11 @@ def measure_shot_photometrics(img_path, scene_mood="auto", prompt=""):
                 failures.append(f"Overly heavy/gloomy shadows on daylight bright scene (Shad={shad_pct:.1f}% > 38%)")
             elif shad_pct < 3.0:
                 warnings.append(f"Ultra-low contact shadows (Shad={shad_pct:.1f}% < 3%; gentle target 5-28%)")
+        elif mood == "dark_apoc":
+            if b100 > 84.0:
+                failures.append(f"Overexposed dark/blackout scene (B={b100:.1f} > 84)")
+            elif b100 < 14.0:
+                failures.append(f"Unreadable pitch-black scene (B={b100:.1f} < 14)")
         else:
             if b100 > 84.0:
                 failures.append(f"Overexposed sunset scene (B={b100:.1f} > 84)")
@@ -349,19 +359,45 @@ def inspect_sticker_cutout_quality(png_path):
             border_cov = border_opaque / max(1, 2 * w + 2 * h)
             if border_cov > 0.15:
                 return False, f"Edge clipping: {border_cov*100:.1f}% border coverage"
+
+            # Reject un-keyed neutral-grey solid boxes (e.g. >40% flat neutral grey & low edge density)
+            rgb_f = a[..., :3].astype(np.float32)
+            ptp = rgb_f.max(axis=2) - rgb_f.min(axis=2)
+            mean_c = rgb_f.mean(axis=2)
+            grey_m = opaque_mask & (ptp < 18.0) & (mean_c > 60.0) & (mean_c < 200.0)
+            grey_ratio = float(grey_m.sum()) / max(1, int(opaque_mask.sum()))
+            if grey_ratio > 0.40:
+                luma = 0.299 * rgb_f[..., 0] + 0.587 * rgb_f[..., 1] + 0.114 * rgb_f[..., 2]
+                dx = np.abs(np.diff(luma, axis=1, prepend=luma[:, :1]))
+                dy = np.abs(np.diff(luma, axis=0, prepend=luma[:1, :]))
+                edge_density = float(((dx > 12.0) | (dy > 12.0))[opaque_mask].mean())
+                if edge_density < 0.12:
+                    return False, f"Un-keyed neutral-grey box ({grey_ratio*100:.1f}% flat grey, edge_density={edge_density:.3f} < 0.12)"
             return True, "Valid cutout"
     except Exception as e:
         return False, f"Cannot read sticker: {e}"
 
 
+BANNED_BRAND_ASSETS = {"channel_badge", "ancient_nights", "ancient_nights_logo"}
+
+
 def validate_stickers_and_shots(project_dir="."):
-    """Gate 1: Verifies all shots and stickers referenced in SCENES_HYBRID.tsv exist and pass cutout QC."""
+    """Gate 1: Verifies all shots and stickers referenced in SCENES_HYBRID.tsv exist, are declared in ELEMENTS.tsv, and pass cutout QC."""
     scenes_path = os.path.join(project_dir, "SCENES_HYBRID.tsv")
     if not os.path.exists(scenes_path):
         scenes_path = os.path.join(project_dir, "SCENES.tsv")
 
     if not os.path.exists(scenes_path):
         return False, [f"Fatal: Scene manifest not found at {scenes_path}."]
+
+    elements_path = os.path.join(project_dir, "ELEMENTS.tsv")
+    declared_elements = set()
+    if os.path.exists(elements_path):
+        with open(elements_path, encoding="utf-8", errors="ignore") as ef:
+            for er in csv.DictReader(ef, delimiter="\t"):
+                eid = os.path.splitext((er.get("id") or "").strip())[0].lower()
+                if eid:
+                    declared_elements.add(eid)
 
     missing_shots = []
     missing_stickers = []
@@ -388,6 +424,12 @@ def validate_stickers_and_shots(project_dir="."):
             if is_overlay_row:
                 img_token = r.get("img", "").strip()
                 if img_token:
+                    if not img_token.startswith(("tag", "count", "bars:", "stamp_")):
+                        stk_slug = os.path.splitext(os.path.basename(img_token))[0].lower()
+                        if stk_slug in BANNED_BRAND_ASSETS:
+                            flawed_stickers.append(f"Row {row_idx}: '{img_token}': Banned unrelated brand/logo asset '{stk_slug}'")
+                        elif declared_elements and stk_slug not in declared_elements:
+                            flawed_stickers.append(f"Row {row_idx}: '{img_token}': Undeclared element '{stk_slug}' missing from ELEMENTS.tsv")
                     resolved_path, exists = resolve_sticker_path(img_token, project_dir)
                     total_stickers += 1
                     if not exists:
@@ -744,10 +786,32 @@ def validate_multitrack_sync(project_dir="."):
     mix_dur = get_duration(mix_path)
 
     if mix_dur is not None and vo_dur is not None:
-        if mix_dur < vo_dur - 0.4:
+        if mix_dur < vo_dur - 0.3:
             errors.append(f"Master mix ({mix_dur:.2f}s) is shorter than voiceover ({vo_dur:.2f}s) - speech cut off!")
+        if abs(vo_dur - max_word_end) > 2.5:
+            errors.append(f"VO.wav duration ({vo_dur:.2f}s) diverges from WORDS.tsv final word ({max_word_end:.2f}s) by > 2.5s!")
         if prev_scene_t > mix_dur + 1.5:
             errors.append(f"Last scene starts at {prev_scene_t:.2f}s, exceeding master audio mix duration ({mix_dur:.2f}s)")
+
+    # 4b. LINES.tsv <-> VO.tsv text parity + 3-point Whisper audio spot-check
+    lines_tsv_p = os.path.join(project_dir, "LINES.tsv")
+    vo_tsv_p = os.path.join(project_dir, "VO.tsv")
+    lines_rows = []
+    if os.path.exists(lines_tsv_p):
+        with open(lines_tsv_p, encoding="utf-8", errors="ignore") as lf:
+            lines_rows = list(csv.DictReader(lf, delimiter="\t"))
+    if lines_rows and os.path.exists(vo_tsv_p):
+        with open(vo_tsv_p, encoding="utf-8", errors="ignore") as vf:
+            vo_rows = list(csv.DictReader(vf, delimiter="\t"))
+        l_txt = " ".join((r.get("text") or "").strip().lower() for r in lines_rows)
+        v_txt = " ".join((r.get("text") or "").strip().lower() for r in vo_rows)
+        if re.sub(r"\s+", " ", l_txt) != re.sub(r"\s+", " ", v_txt):
+            errors.append("LINES.tsv text != VO.tsv text (stale VO.tsv detected — re-synthesize audio!)")
+
+    audio_probe = mix_path if os.path.exists(mix_path) else vo_path
+    if os.path.exists(audio_probe) and vo_dur and words_map:
+        spot_errs = _whisper_audio_spot_check(audio_probe, words_path, lines_rows, vo_dur)
+        errors.extend(spot_errs)
 
     # 5. Fact-Number Parity Audit (card stats in SCENES_HYBRID.tsv vs spoken numbers in LINES.tsv)
     parity_errs = validate_fact_number_parity(project_dir)
@@ -759,6 +823,78 @@ def validate_multitrack_sync(project_dir="."):
 
     is_ok = (len(errors) == 0)
     return is_ok, errors
+
+
+def _whisper_audio_spot_check(audio_path, words_path, lines_rows, vo_dur):
+    """3-point Whisper spot-check (start, middle, end) verifying mix_pro.wav/VO.wav actually speaks WORDS.tsv & LINES.tsv final line."""
+    errs = []
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        return errs
+
+    words_rows = []
+    if os.path.exists(words_path):
+        with open(words_path, encoding="utf-8", errors="ignore") as wf:
+            for r in csv.DictReader(wf, delimiter="\t"):
+                try:
+                    words_rows.append((float(r["start"]), float(r["end"]), (r.get("word") or "").strip().lower()))
+                except Exception:
+                    continue
+    if not words_rows:
+        return errs
+
+    def _load_win(t0, dur):
+        raw = subprocess.run(
+            ["ffmpeg", "-v", "error", "-ss", f"{max(0.0, t0):.2f}", "-t", f"{dur:.2f}",
+             "-i", audio_path, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+            capture_output=True
+        ).stdout
+        return np.frombuffer(raw, np.float32)
+
+    try:
+        model = WhisperModel("tiny", device="cpu", compute_type="int8", cpu_threads=2)
+    except Exception:
+        return errs
+
+    windows = [
+        ("start", 0.0, min(10.0, vo_dur)),
+        ("middle", max(0.0, vo_dur * 0.5 - 5.0), min(10.0, vo_dur)),
+        ("end", max(0.0, vo_dur - 12.0), min(12.0, vo_dur)),
+    ]
+    for label, w_start, w_dur in windows:
+        if w_dur < 2.0:
+            continue
+        pcm = _load_win(w_start, w_dur)
+        if len(pcm) < 3200:
+            continue
+        segs, _ = model.transcribe(pcm, vad_filter=False, beam_size=1)
+        heard = " ".join(s.text for s in segs).lower()
+        heard_toks = set(re.findall(r"[a-z0-9']+", heard))
+        expected_toks = [
+            re.sub(r"[^\w']", "", w)
+            for ws, we, w in words_rows
+            if (w_start - 0.5) <= ws <= (w_start + w_dur + 0.5)
+        ]
+        expected_toks = [t for t in expected_toks if len(t) >= 3]
+        if expected_toks and heard_toks:
+            matched = sum(1 for t in expected_toks if t in heard_toks or any(ht.startswith(t[:4]) for ht in heard_toks))
+            ratio = matched / float(len(expected_toks))
+            if ratio < 0.35:
+                errs.append(f"Gate 4 AUDIO_PARITY_FAIL ({label} @{w_start:.1f}s): spoken audio only matches {ratio*100:.0f}% of WORDS.tsv!")
+
+    # Final line completeness check (blocks mid-sentence truncation before Outro)
+    if lines_rows:
+        last_line_toks = [t for t in re.findall(r"[a-z0-9']+", (lines_rows[-1].get("text") or "").lower()) if len(t) >= 3]
+        pcm_end = _load_win(max(0.0, vo_dur - 12.0), min(12.0, vo_dur))
+        if last_line_toks and len(pcm_end) >= 3200:
+            segs_end, _ = model.transcribe(pcm_end, vad_filter=False, beam_size=1)
+            heard_end = set(re.findall(r"[a-z0-9']+", " ".join(s.text for s in segs_end).lower()))
+            if heard_end:
+                end_match = sum(1 for t in last_line_toks if t in heard_end or any(ht.startswith(t[:4]) for ht in heard_end)) / float(len(last_line_toks))
+                if end_match < 0.35:
+                    errs.append(f"Gate 4 AUDIO_TRUNCATION_FAIL: final LINES.tsv line only {end_match*100:.0f}% present at end of {os.path.basename(audio_path)}!")
+    return errs
 
 
 def validate_card_voice_sync(project_dir="."):
@@ -1138,10 +1274,16 @@ def audit_timeline_real_visual_density(project_dir=".", format_type="9:16"):
     dur_sec = max(1.0, dur_sec)
 
     scene_cuts = []
+    ov_times = []
     with open(scenes_path, encoding="utf-8") as sf_in:
         for r in csv.DictReader(sf_in, delimiter="\t"):
             cue = (r.get("cue") or "").strip()
-            if not cue or cue.startswith("#") or cue.startswith("+"):
+            if not cue or cue.startswith("#"):
+                continue
+            if cue.startswith("+"):
+                t_ov = words_map.get(cue.lstrip("+"))
+                if t_ov is not None:
+                    ov_times.append(t_ov)
                 continue
             img = (r.get("img") or "").strip()
             t_val = words_map.get(cue)
@@ -1186,6 +1328,25 @@ def audit_timeline_real_visual_density(project_dir=".", format_type="9:16"):
         msg = f"F_DUPLICATE_SHOT_TRANSITION: Consecutive duplicate shot rows detected: {', '.join(consecutive_dups[:4])}. Each narrative beat must advance to a distinct unique hero shot!"
         errors.append(msg)
         deductions.append(f"[-25 pts] {msg}")
+
+    # Split-compare 0-sticker pre-render guard
+    cut_dir = os.path.join(project_dir, "elements", "cut")
+    cut_slugs = {os.path.splitext(fn)[0].lower() for fn in os.listdir(cut_dir) if fn.endswith(".png")} if os.path.isdir(cut_dir) else set()
+    for idx_s, (_, c_s, img_s, _) in enumerate(scene_cuts):
+        tok_s = img_s.split(":")[0].strip().lower()
+        if tok_s.startswith("split_"):
+            t_cur = scene_cuts[idx_s][0]
+            t_nxt = scene_cuts[idx_s + 1][0] if idx_s + 1 < len(scene_cuts) else dur_sec
+            has_explicit = any((t_cur - 0.05) <= ov_t < (t_nxt - 0.05) for ov_t in ov_times)
+            if not has_explicit:
+                side_txt = img_s.split(":", 1)[1].lower() if ":" in img_s else ""
+                side_toks = set(re.findall(r"[a-z]{3,}", side_txt))
+                side_stems = side_toks | {t[:-1] for t in side_toks if len(t) > 3 and t.endswith("s")}
+                has_lit = any(any(t in side_stems for t in sl.split("_") if len(t) >= 3) for sl in cut_slugs)
+                if not has_lit:
+                    msg = f"F_SPLIT_EMPTY_STICKERS: Split card '{c_s}' ({img_s}) has 0 explicit stickers and 0 literal keyword matches in elements/cut/!"
+                    errors.append(msg)
+                    deductions.append(f"[-20 pts] {msg}")
 
     # 2. Check BOTH pacing extremes: Dead Stagnation (>7.5s/11s) AND Chaotic Rapid Shifting (<1.5s)
     rapid_flickers = []
@@ -1520,6 +1681,14 @@ def run_pre_render_gate(project_dir=".", format_type="9:16"):
     else:
         print("✅ Gate 6 PASSED: Visual pacing density verified (holds <= 3.5s, no device bezels, clean word tokens).")
 
+    # Gate 7: Prompt-to-Script Semantic Integrity (No Generic Loop Templates)
+    ok7, errs7 = validate_shots_semantic_integrity(project_dir)
+    if not ok7:
+        print("❌ Gate 7 FAILED: Prompt-to-Script Semantic Integrity")
+        all_failures.extend(errs7)
+    else:
+        print("✅ Gate 7 PASSED: SHOTS.tsv prompts semantically grounded to LINES.tsv (zero generic templates).")
+
     print("==================================================")
     if all_failures:
         print("🚨 PRE-RENDER GATE REJECTED THE TIMELINE! FIXES REQUIRED:")
@@ -1528,9 +1697,58 @@ def run_pre_render_gate(project_dir=".", format_type="9:16"):
         print("==================================================")
         return False
 
-    print("🎯 ALL 6 QUALITY GATES PASSED! SAFE FOR 100% ERROR-FREE RENDERING.")
+    print("🎯 ALL 7 QUALITY GATES PASSED! SAFE FOR 100% ERROR-FREE RENDERING.")
     print("==================================================")
     return True
+
+
+def validate_shots_semantic_integrity(project_dir="."):
+    """Gate 7: Blocks generic placeholder templates and enforces >=30% content-word overlap between LINES.tsv and SHOTS.tsv."""
+    lines_path = os.path.join(project_dir, "LINES.tsv")
+    shots_path = os.path.join(project_dir, "SHOTS.tsv")
+    errors = []
+    if not os.path.exists(lines_path) or not os.path.exists(shots_path):
+        return True, []
+
+    generic_pat = re.compile(
+        r"(?:sequence\s+stage\s+\d+|empty\s+landscapes\s+and\s+nature\s+reclaiming|detailed\s+architectural\s+breakdown\s+and\s+botanical\s+rewilding)",
+        re.IGNORECASE,
+    )
+    stop = {
+        "the", "and", "for", "with", "that", "this", "from", "into", "across", "every", "would",
+        "within", "after", "their", "there", "where", "when", "what", "which", "about", "just",
+        "only", "like", "then", "they", "have", "been", "were", "will", "your", "more", "most",
+        "some", "than", "also", "over", "under", "through", "between", "without", "never",
+    }
+
+    line_tokens = set()
+    with open(lines_path, encoding="utf-8", errors="ignore") as lf:
+        for r in csv.DictReader(lf, delimiter="\t"):
+            for w in re.findall(r"[a-z]{4,}", (r.get("text") or "").lower()):
+                if w not in stop:
+                    line_tokens.add(w[:4])
+
+    shot_tokens = set()
+    template_hits = []
+    with open(shots_path, encoding="utf-8", errors="ignore") as sf:
+        for r in csv.DictReader(sf, delimiter="\t"):
+            sid = (r.get("id") or "").strip()
+            p = (r.get("prompt") or "").strip()
+            if generic_pat.search(p):
+                template_hits.append(sid or "unknown")
+            for w in re.findall(r"[a-z]{4,}", p.lower()):
+                if w not in stop:
+                    shot_tokens.add(w[:4])
+
+    if template_hits:
+        errors.append(f"Gate 7 failed: Generic placeholder template detected in SHOTS.tsv ({len(template_hits)} shots, e.g. {', '.join(template_hits[:5])})")
+
+    if line_tokens:
+        overlap = len(line_tokens & shot_tokens) / float(len(line_tokens))
+        if overlap < 0.30:
+            errors.append(f"Gate 7 failed: SHOTS.tsv content-word overlap with LINES.tsv is {overlap*100:.1f}% (< 30.0% minimum)")
+
+    return (len(errors) == 0), errors
 
 
 def main():

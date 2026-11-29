@@ -1,13 +1,13 @@
-# 🎬 Stickman Hybrid — Machine-First 2D Documentary & Explainer Studio (`v4.2`)
+# 🎬 Stickman Hybrid — Machine-First 2D Documentary & Explainer Studio (`v4.3`)
 
-[![Version](https://img.shields.io/badge/Release-v4.2%20Machine--First-blue.svg)](#old-version-vs-v42-comparison)
+[![Version](https://img.shields.io/badge/Release-v4.3%20Sync--Locked-blue.svg)](#old-version-vs-v42-comparison)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-libass%20%2B%20VA--API-green.svg)](https://ffmpeg.org/)
 [![Google Flow](https://img.shields.io/badge/Google%20Flow-Chrome%20Bridge-orange.svg)](https://labs.google/flow)
 [![Master Loudness](https://img.shields.io/badge/Audio--14.0%20LUFS-De--Rumbled%20VO-purple.svg)](#audio-storytelling--voiceover)
 [![License & Assets](https://img.shields.io/badge/Assets-100%25%20CC0%20%2F%20MIT-brightgreen.svg)](#youtube-monetization--copyright-purity-guarantee)
 
-> **A 100% free, local, Machine-First 2D stickman documentary production engine (`9:16` Shorts + `16:9` Long)** featuring upfront Master Storyboard planning, word-locked choreography, staged Vox-style motion cards, a 113-asset bespoke Flow sticker vault, 100% local commercial-safe Urdu neural TTS, studio `-14 LUFS` audio mastering, and 6 pre-render Quality Gates.
+> **A 100% free, local, Machine-First 2D stickman documentary production engine (`9:16` Shorts + `16:9` Long)** featuring upfront Master Storyboard planning, `LINES.tsv` $\leftrightarrow$ `VO.wav` $\leftrightarrow$ `WORDS.tsv` hash & Whisper parity locks, a `119`-asset alpha-verified bespoke Flow sticker vault, empty-world/dark-mood prompt protection, 7 Pre-Render Quality Gates (including Gate 7 semantic integrity), and an offline `python3 studio.py test` anti-regression suite.
 
 ---
 

@@ -57,6 +57,7 @@ MODERN_ELECTRIC_DIGITAL_PROPS = {
     "battery", "robot", "rocket", "airplane", "fridge", "briefcase",
 }
 GENERIC_METAPHOR_PROPS = {"mit_anim_lightbulb_glow", "cc0_anim_sparkle_burst", "mit_anim_clock_tick"}
+BANNED_BRAND_ASSETS = {"channel_badge", "ancient_nights", "ancient_nights_logo"}
 STOPWORDS = {
     "a", "an", "the", "with", "and", "in", "of", "to", "for", "on", "by", "at", "from", "into", "across",
     "cartoon", "sticker", "flat", "style", "color", "colors", "illustration", "modern", "ancient",
@@ -588,6 +589,8 @@ def _load_available_vault_stickers():
                     for r in csv.DictReader(f, delimiter="\t"):
                         p = r.get("path", "").strip()
                         slug = os.path.splitext(os.path.basename(p))[0].lower()
+                        if slug in BANNED_BRAND_ASSETS:
+                            continue
                         tags_str = r.get("tags", "").lower() + " " + slug.replace("_", " ")
                         tags = set(re.findall(r"[a-z]{3,}", tags_str))
                         items.append({"path": p, "slug": slug, "tags": tags, "category": r.get("category", "")})

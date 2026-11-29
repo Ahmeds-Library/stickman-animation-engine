@@ -532,4 +532,11 @@ The repository integrates these specialized skill systems and 4 verified commerc
 - **`skills/youtube-seo-optimizer/`**, **`skills/emotional-arc-designer/`**, **`skills/visual-emotion-engineer/`**, **`skills/loss-aversion-designer/`**, **`skills/data-storytelling/`**: Companion storytelling & packaging intelligence.
 
 ---
+
+## 🔒 14. Permanent Anti-Regression Governance Lock
+
+- **Ban Ad-Hoc Bypass Scripts**: NEVER create `build_*.py` scratch scripts that overwrite `SCENES_HYBRID.tsv` or `SHOTS.tsv` outside `script_architect.py` / `pipeline_dual.py`.
+- **Mandatory Regression Lock**: After ANY edit to `skills/stickman-hybrid/scripts/` or `skills/vox-doc-sound/scripts/`, you MUST run `python3 studio.py test` and achieve **0 failures** before considering the edit complete.
+
+---
 *End of Master AI Agent Startup Guide. Pin this file as your primary instruction set for all Stickman Hybrid animation production.*

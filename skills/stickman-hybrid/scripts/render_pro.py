@@ -555,6 +555,51 @@ def calculate_intelligent_sticker_anchor(
         except Exception:
             pass
 
+    # Detect round white stickman head bounding boxes so stickers never cover character faces
+    def _detect_stickman_head_boxes(im):
+        boxes = []
+        try:
+            from scipy import ndimage
+            arr = np.asarray(im.convert("RGB"), dtype=np.uint8)
+            white_m = (arr[..., 0] > 232) & (arr[..., 1] > 228) & (arr[..., 2] > 218)
+            ink_m = (arr[..., 0] < 85) & (arr[..., 1] < 85) & (arr[..., 2] < 85)
+            lbl, n_c = ndimage.label(white_m)
+            if n_c <= 0:
+                return boxes
+            tot = white_m.size
+            for cid, sl in enumerate(ndimage.find_objects(lbl), 1):
+                if sl is None:
+                    continue
+                comp = (lbl[sl] == cid)
+                area = int(comp.sum())
+                ar = area / max(1, tot)
+                if not (0.0008 <= ar <= 0.06):
+                    continue
+                bh = sl[0].stop - sl[0].start
+                bw = sl[1].stop - sl[1].start
+                if bh < 14 or bw < 14:
+                    continue
+                if not (0.55 <= (bw / float(bh)) <= 1.8 and (area / float(bw * bh)) >= 0.45):
+                    continue
+                y0, y1 = max(0, sl[0].start - 3), min(arr.shape[0], sl[0].stop + 3)
+                x0, x1 = max(0, sl[1].start - 3), min(arr.shape[1], sl[1].stop + 3)
+                sub = (lbl[y0:y1, x0:x1] == cid)
+                ring = ndimage.binary_dilation(sub, iterations=3) & (~sub)
+                if ring.sum() > 0 and (ink_m[y0:y1, x0:x1][ring].sum() / float(ring.sum())) >= 0.18:
+                    boxes.append((max(0, sl[1].start - 10), max(0, sl[0].start - 10),
+                                  min(arr.shape[1], sl[1].stop + 10), min(arr.shape[0], sl[0].stop + 10)))
+        except Exception:
+            pass
+        return boxes
+
+    head_boxes = _detect_stickman_head_boxes(bg_im)
+
+    def _overlaps_head(bx0, by0, bx1, by1):
+        for hx0, hy0, hx1, hy1 in head_boxes:
+            if not (bx1 <= hx0 or bx0 >= hx1 or by1 <= hy0 or by0 >= hy1):
+                return True
+        return False
+
     # Unified subject / white stickman head salience mask (protects focal character & head across all cohort sizes)
     def _subject_salience_penalty(bx0, by0, bx1, by1):
         try:
@@ -666,7 +711,7 @@ def calculate_intelligent_sticker_anchor(
             cx = max(msx, min(raw_cx, mxsx))
             cy = max(msy, min(raw_cy, mxsy))
             bx0, by0, bx1, by1 = cx - bw // 2, cy - bh // 2, cx + bw // 2, cy + bh // 2
-            if not _collides(bx0, by0, bx1, by1):
+            if not _collides(bx0, by0, bx1, by1) and not _overlaps_head(bx0, by0, bx1, by1):
                 sc = compute_negative_space_score(bg_im, bx0, by0, bx1, by1)
                 sc += _subject_salience_penalty(bx0, by0, bx1, by1)
                 # Penalize placing sticker on top of centered stickman / focal character head/food
@@ -692,6 +737,8 @@ def calculate_intelligent_sticker_anchor(
             if _collides(bx0, by0, bx1, by1):
                 continue
             sc = compute_negative_space_score(bg_im, bx0, by0, bx1, by1) + _subject_salience_penalty(bx0, by0, bx1, by1)
+            if _overlaps_head(bx0, by0, bx1, by1):
+                sc += 1000.0
             if 0.36 < (cx / W) < 0.64 and 0.28 < (cy / H) < 0.66:
                 sc += 120.0
             if sc < best_s:
@@ -970,9 +1017,11 @@ def _apply_alpha_to_image(im, alpha):
 
 def _interpolate_stat_numbers(target_text, ease_val):
     """Interpolates numbers in target_text smoothly from 0 up to final values over ease curve.
-    Rule: Never count-up 4-digit calendar years (e.g. 1000-2099) or dates with BC/BCE/AD/CE like stock tickers!
+    Rule: Never count-up 4-digit calendar years (1000-2099) or timeline unit labels (HOUR 6, DAY 3, YEAR 50).
     """
     if ease_val >= 0.999:
+        return target_text
+    if re.match(r"^\s*(?:HOUR|DAY|WEEK|MONTH|YEAR|STAGE|ACT|PART|STEP)\s+\d+\s*$", str(target_text or ""), re.IGNORECASE):
         return target_text
     def _repl(m):
         raw = m.group(0).replace(",", "")
@@ -1339,26 +1388,14 @@ def _auto_resolve_second_split_sticker(existing_stk, other_text):
         return None
 
     txt_l = str(other_text or "").lower()
-    priority_map = {
-        "stone_ruin": ("breakdown", "collapse", "ruin", "city", "cities", "abandoned", "system", "wreck"),
-        "tin_ingot": ("tin", "copper", "trade", "chain", "bronze", "alloy", "economy", "system"),
-        "clay_tablet": ("tablet", "writing", "archive", "record", "myth", "story", "letters"),
-        "bronze_sword": ("weapon", "sword", "army", "armies", "defenseless", "warrior"),
-        "wheat_grain": ("drought", "famine", "grain", "starv", "crop", "food"),
-        "horned_helmet": ("invader", "raider", "barbarian", "war", "soldier", "army"),
-        "warship_prow": ("ship", "fleet", "sea", "maritime", "coast", "ocean"),
-        "burning_torch": ("fire", "burn", "ash", "torch"),
-    }
-    for stk_key, kws in priority_map.items():
-        if stk_key in pool and any(k in txt_l for k in kws):
-            return pool[stk_key]
+    txt_toks = {t for t in re.findall(r"[a-z]{3,}", txt_l)}
+    txt_stems = txt_toks | {t[:-1] for t in txt_toks if len(t) > 3 and t.endswith("s")}
     for b, fp in pool.items():
-        if any(tok in txt_l for tok in b.split("_")):
+        slug_toks = [t for t in b.split("_") if len(t) >= 3]
+        if slug_toks and any(tok in txt_stems for tok in slug_toks):
             return fp
-    # Deterministic fallback contrast sticker
-    for pref in ("stone_ruin", "tin_ingot", "clay_tablet", "bronze_sword"):
-        if pref in pool:
-            return pool[pref]
+        if b.replace("_", " ") in txt_l:
+            return fp
     return None
 
 
@@ -1646,8 +1683,11 @@ def draw_split_compare(w, h, text, is_shorts=False, dt=0.0, left_sticker=None, r
     badge_l, body_l = _split_badge_body(raw_left, "MYTH")
     badge_r, body_r = _split_badge_body(raw_right, "REALITY")
 
-    # Auto-resolve 2nd balanced sticker if only 1 was provided so BOTH sides have equal weight!
-    if left_sticker and not right_sticker:
+    # Auto-resolve missing split_compare stickers strictly via exact literal keyword matching
+    if not left_sticker and not right_sticker:
+        left_sticker = _auto_resolve_second_split_sticker(None, raw_left)
+        right_sticker = _auto_resolve_second_split_sticker(left_sticker, raw_right)
+    elif left_sticker and not right_sticker:
         right_sticker = _auto_resolve_second_split_sticker(left_sticker, raw_right)
     elif right_sticker and not left_sticker:
         left_sticker = _auto_resolve_second_split_sticker(right_sticker, raw_left)
@@ -3136,6 +3176,8 @@ def resolve_word_time(cue_raw, words_list, words_map, scene_t0=0.0, scene_t1=Non
         return words_map[cue]
 
     cue_clean_num = cue.lstrip("@").replace(":", ".")
+    if re.fullmatch(r"\d+\.\d+", cue):
+        raise ValueError(f"Unresolved line.word overlay cue '{cue_raw}' missing from WORDS.tsv (refusing silent float fallback)")
     try:
         return float(cue_clean_num)
     except ValueError:
@@ -3358,7 +3400,12 @@ def main():
                         "extra": r.get("extra", "").strip() or "pop"
                     })
             else:
-                t0 = words_map.get(cue, float(cue) if cue.replace(".", "", 1).isdigit() else 0.0)
+                if cue in words_map:
+                    t0 = words_map[cue]
+                elif re.fullmatch(r"\d+\.\d+", cue):
+                    raise ValueError(f"Scene cue '{cue}' missing from WORDS.tsv (refusing silent float({cue}) fallback)")
+                else:
+                    t0 = float(cue) if cue.replace(".", "", 1).isdigit() else 0.0
                 img_clean = r["img"].strip()
                 shot_basename = os.path.basename(img_clean).split(".")[0]
                 shot_space = r.get("space", "").strip().lower() or shots_space_map.get(shot_basename, "")
@@ -3776,11 +3823,17 @@ def main():
                         elif not paired_stk:
                             paired_stk = res_path
                         else:
+                            # Mark extra card overlays consumed so they never leak onto card text via regular top-left pass
+                            nat_consumed.add(idx)
                             continue
                         nat_consumed.add(idx)
                         if count_telemetry:
                             rendered_stickers_counter[0] += 1
                             rendered_unique_stickers.add(o_img)
+            # Suppress any remaining non-consumed overlays on card_stat/card_phrase beats from leaking onto card headlines
+            if is_stat_c:
+                for idx_rem in range(len(sc_x.get("ov", []))):
+                    nat_consumed.add(idx_rem)
             if not paired_stk and sc_x.get("space"):
                 res_sp = resolve_sticker_path(sc_x["space"])
                 if res_sp:
