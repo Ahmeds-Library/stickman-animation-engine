@@ -1,19 +1,19 @@
-# 🎬 Stickman Hybrid — Machine-First 2D Documentary & Explainer Studio (`v4.3`)
+# 🎬 Stickman Hybrid — Machine-First 2D Documentary & Explainer Studio (`v4.4`)
 
-[![Version](https://img.shields.io/badge/Release-v4.3%20Sync--Locked-blue.svg)](#old-version-vs-v42-comparison)
+[![Version](https://img.shields.io/badge/Release-v4.4%20Era--Locked-blue.svg)](#old-version-vs-v44-comparison)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-libass%20%2B%20VA--API-green.svg)](https://ffmpeg.org/)
 [![Google Flow](https://img.shields.io/badge/Google%20Flow-Chrome%20Bridge-orange.svg)](https://labs.google/flow)
 [![Master Loudness](https://img.shields.io/badge/Audio--14.0%20LUFS-De--Rumbled%20VO-purple.svg)](#audio-storytelling--voiceover)
 [![License & Assets](https://img.shields.io/badge/Assets-100%25%20CC0%20%2F%20MIT-brightgreen.svg)](#youtube-monetization--copyright-purity-guarantee)
 
-> **A 100% free, local, Machine-First 2D stickman documentary production engine (`9:16` Shorts + `16:9` Long)** featuring upfront Master Storyboard planning, `LINES.tsv` $\leftrightarrow$ `VO.wav` $\leftrightarrow$ `WORDS.tsv` hash & Whisper parity locks, a `119`-asset alpha-verified bespoke Flow sticker vault, empty-world/dark-mood prompt protection, 7 Pre-Render Quality Gates (including Gate 7 semantic integrity), and an offline `python3 studio.py test` anti-regression suite.
+> **A 100% free, local, Machine-First 2D stickman documentary production engine (`9:16` Shorts + `16:9` Long)** featuring upfront Master Storyboard planning, distinct Short (`50–58s`) vs Long (`4m30s–5m30s`) narrative depth rules, `PRONUNCIATION.json` proper-noun phonetic overrides, `LINES.tsv` $\leftrightarrow$ `VO.wav` $\leftrightarrow$ `WORDS.tsv` hash & Whisper parity locks, a `104`-asset alpha-verified bespoke Flow sticker vault, `ANCIENT_ERA_PAT` anachronism/silhouette purity guards, `16:9` `--no-captions` + `1.00s` outro lock, 7 Pre-Render Quality Gates, and a `14/14` offline `python3 studio.py test` anti-regression suite.
 
 ---
 
 ## 🌟 Overview
 
-**Stickman Hybrid (`v4.2`)** turns an approved documentary script into independent, zero-crop **`9:16` Vertical Shorts (`1080×1920`)** and **`16:9` Widescreen Master Documentaries (`1920×1080`)** with expressive 2D stickman art (`look: bright` warm vintage parchment), slow choreographed data graphics, curated bespoke Flow props, tactile Foley sound design, and automated signal QA.
+**Stickman Hybrid (`v4.4`)** turns an approved documentary script into independent, zero-crop **`9:16` Vertical Shorts (`1080×1920`, `50–58s`, kinetic captions)** and **`16:9` Widescreen Master Documentaries (`1920×1080`, `4m30s–5m30s`, clean `--no-captions` + `1.00s` outro buffer)** with expressive 2D white-headed stickman art (`look: bright`), slow choreographed data graphics, curated bespoke Flow props, tactile Foley sound design, and automated signal QA.
 
 ### Machine-First Split (`~88% Local Engine / ~12% LLM`)
 
@@ -35,31 +35,29 @@ flowchart LR
 
 | Stage | Owner | Modules & Deterministic Capabilities |
 | :--- | :--- | :--- |
-| **Story, 6-Act Retention & Prompts** | **LLM** + Local Audit | Authored blueprint audited locally by `narrative_intelligence.py`, `curiosity_engine.py`, `viral_hook_engine.py`, and `viral_seo_intelligence.py`. |
-| **Text Normalization & Gaps** | **100% Local** | `script_architect.py` normalizes telegraphic comma lists (`"sugar, coffee, soda"` $\to$ `"sugar, coffee, and soda"`) and sets twist/punctuation pauses. |
+| **Story, 6-Act Retention & Prompts** | **LLM** + Local Audit | Authored blueprint audited locally by `narrative_intelligence.py` (`BANNED_CLICHE_CLOSINGS`, Short `50–58s` vs Long `4m30s–5m30s` Problem $\to$ Failed Naive Assumption $\to$ Genius Solution depth), `curiosity_engine.py`, `viral_hook_engine.py`, and `viral_seo_intelligence.py`. |
+| **Text Normalization & Phonetics** | **100% Local** | `script_architect.py` normalizes telegraphic comma lists, sets twist/punctuation pauses, and emits `PRONUNCIATION.json` for foreign proper nouns (`Derinkuyu` $\to$ `Deh-reen-koo-yoo`) while preserving caption spelling. |
 | **Master Storyboard Pre-Flight Lock** | **100% Local** | `storyboard_planner.py` compiles `STORYBOARD.md` & `STORYBOARD.json`, enforcing Gate 0 pre-spend validation (auditing card triggers, hold floors, unique shot budgets) before asset spend. |
-| **TTS & Enumerated List Prosody** | **100% Local** | `kokoro_vo.py` (English) and `urdu_vo.py` (Urdu, Kokoro-82M + EspeakG2P) synthesize multi-item lists with natural `0.28s–0.40s` breathing rhythm, DC removal, and `12ms` fades; levels to `-14 LUFS`. |
+| **TTS & Enumerated List Prosody** | **100% Local** | `kokoro_vo.py` (English + `PRONUNCIATION.json` synthesis override) and `urdu_vo.py` (Urdu, Kokoro-82M + EspeakG2P) synthesize multi-item lists with natural `0.28s–0.40s` breathing rhythm, DC removal, and `12ms` fades; levels to `-14 LUFS`. |
 | **Forced Word Alignment** | **100% Local** | `align.py` (`Faster-Whisper int8`) locks word timestamps (`WORDS.tsv`) for subtitles, spoken-word card triggers, sticker onsets, and cadence checks. |
-| **Asset Search & Flow Keying** | **100% Local** (+ Flow) | `asset_registry.py` + `index_stickers.py` search `113` alpha-verified bespoke Flow cutouts with strict **`ban_modern` Era Filtering**; `key.py` + `cutout.py` key magenta backgrounds. |
-| **Director Choreography** | **100% Local** | `director_supervisor.py` enforces **Exact Literal Noun Matching** (`w_raw == slug`), shot-size alternation, and `DIRECTOR_PLAN.json` staging. |
-| **VFX & Audio Mastering** | **100% Local** | `vfx_smart_designer.py`, `sfx_smart_designer.py`, and `mix.py` apply `zoom_dissolve` / `slide_push` / `paper_crossfade`, trim silent music intros, duck beds, and master to `-14.0 LUFS`. |
-| **Validation, Render & Signal QA** | **100% Local** | `validate_pipeline.py` runs 6 Pre-Render Gates (card voice-sync check, OCR leak `conf >= 65.0`, banned SFX block, Fact-Number Parity, `F_RUSHED_LIST`); `render_pro.py` & `evaluate_rl.py` verify MP4 signals. |
+| **Asset Search & Flow Keying** | **100% Local** (+ Flow) | `asset_registry.py` + `index_stickers.py` search `104` clean alpha-verified bespoke Flow cutouts (`MODIFIER_ONLY_TOKENS` & `ban_modern` era filtering); `flow_prompt_auditor.py` enforces `ANCIENT_ERA_PAT` + crisp white-headed stickmen; `key.py` + `cutout.py` key magenta backgrounds. |
+| **Director Choreography** | **100% Local** | `director_supervisor.py` enforces **Exact Literal Noun Matching** (`w_raw == slug`), card-to-sticker semantic verification, shot-size alternation, and `DIRECTOR_PLAN.json` staging. |
+| **VFX & Audio Mastering** | **100% Local** | `vfx_smart_designer.py`, `sfx_smart_designer.py`, and `mix.py` apply `zoom_dissolve` / `slide_push` / `paper_crossfade`, trim silent music intros, duck beds, lock `1.00s` post-VO outro buffer, and master to `-14.0 LUFS`. |
+| **Validation, Render & Signal QA** | **100% Local** | `validate_pipeline.py` runs 7 Pre-Render Gates (card voice-sync check, card-sticker mismatch check, OCR leak `conf >= 65.0`, banned SFX block, Fact-Number Parity, Gate 7 semantic integrity); `render_pro.py` & `evaluate_rl.py` verify MP4 signals; `studio.py test` runs `14/14` offline tests. |
 
 ---
 
-## 🔄 Old Version vs. `v4.2` Comparison
+## 🔄 Old Version vs. `v4.4` Comparison
 
-| Pillar | Previous Release (`v4.0`) | `v4.2` Machine-First Documentary Engine |
+| Pillar | Previous Release (`v4.0–v4.3`) | `v4.4` Machine-First Documentary Engine |
 | :--- | :--- | :--- |
-| **Production Planning** | Post-generation audit only (defects caught after Flow spend) | **Upfront Master Storyboard (`storyboard_planner.py`)** with `STORYBOARD.md` & `STORYBOARD.json` + **Gate 0 Pre-Flight Lock** (`studio.py storyboard <dir> --strict`) for 1st-shot accuracy |
-| **Editorial Cards & Voice Sync** | Cards fired at sentence start (`line_t0`), causing 3–6s early desync and 1.0s half-faded cutaways | **Spoken Trigger Anchoring (`find_card_spoken_trigger()`)** locked to exact spoken numbers in `WORDS.tsv` (`card_t0 = spoken_t - 0.15s`), mid-line scene splitting, and readable floors (`>= 2.0s` stat / `>= 2.6s` compare) |
-| **Sticker Quality & Vault** | 316 cutouts with low-quality internet icons (`cc0_library/`) and fuzzy quota-stuffing spam | **100% Bespoke Flow Vault (113 curated cutouts, 113/113 `alpha_ok=True`)**, low-quality CC0 internet icon pack purged, quota stuffing replaced by **exact literal noun matching** |
-| **Arrow & Overlay Logic** | Automatic red arrows drawn between unrelated stickers on standard illustrated scenes | **Connecting ink arrows restricted strictly to dedicated cards** (`card_stat`, `scale_compare`, `split_compare`); ghost fallback stickers eliminated |
-| **Character Style Lock** | Realistic cartoon humans (sailors, miners, scientists) drifted into Flow scenes | **Automatic inline role-noun rewriting** in `flow_prompt_auditor.py` enforcing `2D stickman [role] with pure-white round head and black stick limbs` |
-| **Voiceover & Multilingual** | English local; Urdu required manual `VO.wav` placement or external Kaggle Parler-TTS | **100% Local Commercial-Safe Urdu TTS (`urdu_vo.py`)** on CPU via Kokoro-82M + EspeakG2P (RTF ~0.40, Apache-2.0, zero GPU/network dependencies, automatic Whisper `WORDS.tsv` alignment) |
-| **Framing & Captions** | Hormozi kinetic captions stamped on both 16:9 and 9:16 | **16:9 Widescreen defaults to clean documentary view (`--no-captions`)**; 9:16 Shorts retain kinetic captions |
-| **Sound Design Purity** | Occasional chime/countdown/reverse whoosh leaks | Expanded **`BANNED_SFX_KEYWORDS`** (`beep`, `beeps`, `countdown`, `reverse`, `screech`, `radio`, `glitch`, `buzz`) blocked in both designer and Gate 3 |
-| **Quality Evaluation** | High RL scores occasionally masking sync drift | **Honest RL Quality Shield (`evaluate_rl.py`)**: `F_CARD_VOICE_DESYNC` and `F_STICKER_VOICE_DESYNC` deduct -20 pts, preventing false passes |
+| **Narrative Depth & Length** | Shorts could drift to `80s+`, Long stretched Short beats (`3m02s`) with AI-cliché endings | **Distinct Short (`50–58s`, ~130–150w) vs Long (`4m30s–5m30s`, ~680–850w)** Problem $\to$ Failed Naive Assumption $\to$ Genius Real Solution chains; cliché closings banned in `narrative_intelligence.py` |
+| **Foreign Proper-Noun TTS** | Kokoro English G2P mispronounced foreign names (`Derinkuyu` $\to$ *"during Kuyu"*) | **Optional `PRONUNCIATION.json`** generated at Checkpoint 1 and applied during `kokoro_vo.py` synthesis ONLY while keeping original spelling in `LINES.tsv` / `WORDS.tsv` |
+| **Editorial Timeline & Cards** | Hardcoded `"THE COLLAPSE TIMELINE"` inside `draw_data_timeline()`; bare `card_stat` frames; cross-domain card/sticker mismatches | **Dynamic timeline title** (zero hardcoded collapse string), geometric scale-tick accents on `card_stat`, `head_box` clearance (`0.0005–0.24`), `+24px` halo padding, and strict **card-to-sticker semantic verification** |
+| **Sticker Quality & Vault** | 119–125 cutouts including promo badges (`10 MIN DOC`, `5 MIN DOC`), baked-text charts, and mislabeled props | **20 junk/promo/mislabeled cutouts purged → `104` clean `flow_vault` stickers (`104/104 alpha_ok=True`)**, `BANNED_BRAND_ASSETS` expanded, `MODIFIER_ONLY_TOKENS` guard in `asset_registry.py` |
+| **Ancient-Era & Character Purity** | Modern office monitors, hard hats, `O2` blueprints, fairies, faceless colored figures, and black silhouettes leaked into ancient scenes | **`ANCIENT_ERA_PAT` auto-injects anti-modern negatives** (`no modern office`, `no computer monitors`, `no hard hats`, `no modern blueprints with O2 text`) + strict crisp white round-head stickman lock |
+| **16:9 Captions & Outro Lock** | 16:9 rendered with Shorts captions when `--captions=yes` was set globally; `0.60s` outro gap occasionally tripped `F_OUTRO_OVERLAPS_VO` | **`16:9` strictly enforces `--no-captions`** unless `--force-captions` is explicitly passed + **`1.00s` post-VO outro buffer** (`max(final_word_end, vo_len) + 1.00`) in `mix.py` & `render_pro.py` |
+| **Offline Regression Shield** | 9 tests | **`14/14` offline `python3 studio.py test` anti-regression suite** covering timeline titles, `ANCIENT_ERA_PAT`, `16:9` no-captions + `1.00s` outro, `PRONUNCIATION.json`, and promo-clean `CATALOG.tsv` |
 
 ---
 
@@ -67,7 +65,7 @@ flowchart LR
 
 All asset manifests are 100% reconciled (`0` missing files, `0` orphan files) and all **9 skills** are mirror-synced (`0 diff` across `skills/`, `~/.gemini/config/skills/`, and `~/.claude/skills/`):
 
-* **Stickers ([stickman-stickers/CATALOG.tsv](skills/stickman-stickers/CATALOG.tsv)):** **`113`** transparent bespoke Flow cutouts (`113/113 alpha_ok=True`, static `.png` + animated `.webp`, clean literal metadata).
+* **Stickers ([stickman-stickers/CATALOG.tsv](skills/stickman-stickers/CATALOG.tsv)):** **`104`** clean transparent bespoke Flow cutouts (`104/104 alpha_ok=True`, promo/meta badges purged, clean literal metadata).
 * **SFX & Music ([vox-doc-sound/CATALOG.tsv](skills/vox-doc-sound/CATALOG.tsv)):** **`1,654`** tracks (`1,582` CC0 Foley/Impacts/Tactile UI SFX + `72` music beds with non-silent `0.00s` onsets).
 * **Backgrounds ([backgrounds/CATALOG.tsv](skills/stickman-hybrid/backgrounds/CATALOG.tsv)):** **`8`** editorial parchment, vintage grain, kraft, blueprint, and dark-outro textures.
 * **VFX Overlays ([vfx_assets/CATALOG.tsv](skills/stickman-hybrid/vfx_assets/CATALOG.tsv)):** **`12`** CC0/MIT lighting, ink-arrow, ban-stamp, and animated paper-grain / sunlit-dust `.webp` layers.
@@ -100,7 +98,8 @@ python3 studio.py doctor
 | `python3 studio.py voice --text "<Text>" --lang ur` | Generates 100% local commercial-safe neural voiceover for English or Urdu via Kokoro-82M on CPU. |
 | `python3 studio.py director <project_dir>` | Runs Gate 0 choreography, literal/era sticker filtering, and outputs `DIRECTOR_PLAN.json`. |
 | `python3 studio.py gate <project_dir> --format 9:16` | Enforces all 6 Pre-Render Quality Gates (`--format` accepts `9:16` or `16:9`). |
-| `python3 studio.py stickers --search "bronze sword"` | Searches the 113-asset bespoke Flow sticker vault (or rebuilds `CATALOG.tsv` cleanly). |
+| `python3 studio.py test` | Runs the `14/14` offline anti-regression test suite (`tests/test_engine_regression.py`). |
+| `python3 studio.py stickers --search "bronze sword"` | Searches the `104`-asset bespoke Flow sticker vault (or rebuilds `CATALOG.tsv` cleanly). |
 | `python3 studio.py hook "<Topic>" --archetype modern_inversion` | Generates a standalone 3-second high-retention A-E-T hook test. |
 | `python3 studio.py heading "Chapter 1" --subtitle "14,000 BP"` | Renders an animated chapter title card with Ken Burns drift. |
 | `python3 studio.py page "50,000 MILES OF STONE" --pose think` | Generates a signature Ink Explainer plain-paper palate cleanser page. |
@@ -111,15 +110,14 @@ python3 studio.py doctor
 
 ---
 
-## 📝 `v4.2` Release Highlights
+## 📝 `v4.4` Release Highlights
 
-* **Upfront Master Storyboard Planner:** Added `storyboard_planner.py` generating `STORYBOARD.md` and `STORYBOARD.json` with Gate 0 pre-spend validation (`studio.py storyboard <dir> --strict`), locking narrative structure, card sync, and shot budgets before asset spend.
-* **Spoken-Trigger Card Synchronization:** Eliminated 3–6s early card desync via `find_card_spoken_trigger()` and mid-line scene splitting. Cards anchor strictly to spoken numbers in `WORDS.tsv` with readable duration floors (`>= 2.0s` stat / `>= 2.6s` compare).
-* **Purge of Low-Quality Clip Art:** Removed external `cc0_library/` icon vectors; rebuilt `stickman-stickers/CATALOG.tsv` with **113/113 bespoke Flow cutouts** (`100% alpha_ok=True`) and exact literal noun matching.
-* **100% Local Commercial-Safe Urdu TTS:** Built `urdu_vo.py` combining Kokoro-82M with `misaki.espeak.EspeakG2P(language="ur")` on CPU (RTF ~0.40, Apache-2.0, zero external network or Kaggle dependency), complete with broadcast vocal chain and Faster-Whisper alignment.
-* **Inline Stickman Character Role Rewriting:** `flow_prompt_auditor.py` automatically rewrites 12 human roles (`sailors`, `miners`, `guards`, etc.) into `2D stickman [role] with pure-white round head and black stick limbs` to prevent realistic human style drift.
-* **Clean 16:9 Cinema Documentary Default:** 16:9 widescreen documentaries default to `--no-captions` (clean cinematic visual), while 9:16 Shorts retain kinetic captions.
-* **Honest RL Quality Shield:** Upgraded `evaluate_rl.py` to penalize desynced cards (`F_CARD_VOICE_DESYNC`) and desynced stickers (`F_STICKER_VOICE_DESYNC`), permanently killing false `100/100` scores.
+* **Distinct Short vs. Long Narrative Architecture & Cliché Ban:** Enforced Short (`50–58s`, ~130–150 words) vs Long (`4m30s–5m30s`, ~680–850 words) Problem $\to$ Failed Naive Assumption $\to$ Genius Real Solution chains in `script_architect.py`, `narrative_intelligence.py`, `SKILL.md`, and `AGENT_START_GUIDE.md`, with `BANNED_CLICHE_CLOSINGS` blocking generic AI endings.
+* **Foreign Proper-Noun Phonetic Override (`PRONUNCIATION.json`):** `script_architect.py` generates optional `PRONUNCIATION.json` at Checkpoint 1 (e.g., `{"Derinkuyu": "Deh-reen-koo-yoo"}`) and `kokoro_vo.py` applies it during synthesis ONLY while preserving original caption spelling in `LINES.tsv` and `WORDS.tsv`.
+* **Timeline Title Fix, 20-Sticker Vault Purge & Card-Sticker Semantic Guard:** Removed hardcoded `"THE COLLAPSE TIMELINE"` from `render_pro.py`, purged 20 junk/promo/baked-text/mislabeled cutouts from `flow_vault/` (leaving `104` clean `alpha_ok=True` cutouts), added `MODIFIER_ONLY_TOKENS` & card-to-sticker semantic verification, expanded `head_box` clearance (`0.0005–0.24`), and added `+24px` halo padding to prevent overlapping stickers.
+* **Ancient-Era Purity & White-Headed Stickman Lock (`ANCIENT_ERA_PAT`):** `flow_prompt_auditor.py` locks stickmen to pure crisp white round heads with black ink eyes/eyebrows/mouth and auto-injects anti-modern/anti-silhouette negatives (`no modern office`, `no computer monitors`, `no hard hats`, `no modern blueprints with O2 text`, `no black silhouette heads`, `no faceless mannequins`, `no wings or fairies`).
+* **`16:9` Clean Cinema (`--no-captions`) & `1.00s` Outro Lock:** `pipeline_dual.py` and `render_pro.py` strictly disable captions on `16:9` unless `--force-captions` is passed, and `mix.py` + `render_pro.py` enforce a `1.00s` post-VO outro buffer (`max(final_word_end, vo_len) + 1.00`).
+* **`14/14` Offline Anti-Regression Suite:** Expanded `tests/test_engine_regression.py` (`9` $\to$ `14` tests), verified via `python3 -B studio.py test` and `0 diff` across all 9 skill mirrors.
 
 ---
 
@@ -137,7 +135,7 @@ stickman-animation/
     │   ├── backgrounds/                # 8 indexed CC0 parchment/canvas textures
     │   ├── vfx_assets/                 # 12 indexed CC0/MIT overlays (.png + animated .webp)
     │   └── scripts/                    # render_pro.py, director_supervisor.py, validate_pipeline.py, ...
-    ├── stickman-stickers/              # 113 bespoke Flow cutouts (flow_vault, 100% alpha_ok=True)
+    ├── stickman-stickers/              # 104 bespoke Flow cutouts (flow_vault, 100% alpha_ok=True)
     ├── vox-doc-sound/                  # 1,654-track CC0 SFX/music library, Kokoro EN & UR TTS, Whisper & -14 LUFS mix
     └── [6 companion writing/SEO skills]# data-storytelling, emotional-arc-designer, headline-psychologist,
                                         # loss-aversion-designer, visual-emotion-engineer, youtube-seo-optimizer

@@ -70,8 +70,31 @@ def _split_prosody_clauses(text):
     return [(clean, 0.0)]
 
 
-def _clean_pronunciation(text):
-    """Applies phonetic respellings for ancient/historical proper nouns mispronounced by English G2P."""
+def load_pronunciation_map(base_dir="."):
+    """Loads optional project-level PRONUNCIATION.json from base_dir or parent project root."""
+    import json
+    merged = {}
+    for cand in (
+        os.path.join(base_dir, "PRONUNCIATION.json"),
+        os.path.join(os.path.dirname(os.path.abspath(base_dir)), "PRONUNCIATION.json"),
+    ):
+        if os.path.exists(cand):
+            try:
+                with open(cand, encoding="utf-8") as pf:
+                    data = json.load(pf)
+                if isinstance(data, dict):
+                    for k, v in data.items():
+                        if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip():
+                            merged[k.strip()] = v.strip()
+            except Exception:
+                pass
+    return merged
+
+
+def _clean_pronunciation(text, pronunciation_map=None):
+    """Applies phonetic respellings for ancient/historical/foreign proper nouns mispronounced by English G2P.
+    Applied during TTS synthesis ONLY; LINES.tsv and WORDS.tsv captions preserve original spelling.
+    """
     t = re.sub(r"\bBaal\b", "Bahl", text)
     t = re.sub(r"\bbaal\b", "bahl", t)
     t = re.sub(r"\bBa'al\b", "Bahl", t)
@@ -79,14 +102,17 @@ def _clean_pronunciation(text):
     t = re.sub(r"\bBeeliada\b", "Bee-el-eye-ada", t)
     t = re.sub(r"\bZebul\b", "Zeh-bool", t)
     t = re.sub(r"\bZevuv\b", "Zeh-voov", t)
+    pmap = pronunciation_map if isinstance(pronunciation_map, dict) else load_pronunciation_map(".")
+    for term, phonetic in sorted(pmap.items(), key=lambda kv: -len(kv[0])):
+        t = re.sub(rf"\b{re.escape(term)}\b", phonetic, t, flags=re.IGNORECASE)
     return t
 
 
-def synthesize_line(pipe, text, voice="am_michael", speed=1.0):
+def synthesize_line(pipe, text, voice="am_michael", speed=1.0, pronunciation_map=None):
     """Synthesizes text with natural English prosody and Clause/Enumeration Breath Pacing.
     Enforces V10 studio purity: enumerated list spacing (0.34s between items), DC-offset removal, & 14ms micro-fades.
     """
-    clauses = _split_prosody_clauses(_clean_pronunciation(text))
+    clauses = _split_prosody_clauses(_clean_pronunciation(text, pronunciation_map=pronunciation_map))
     chunks = []
     for clause_txt, pause_after in clauses:
         gen = pipe(clause_txt.strip(), voice=voice, speed=speed)
@@ -110,6 +136,13 @@ def ensure_fresh_takes(lines_path, takes_dir, voice="am_michael", speed=1.0, for
     h = hashlib.sha256()
     with open(lines_path, "rb") as f:
         h.update(f.read())
+    for cand in (
+        os.path.join(os.path.dirname(os.path.abspath(lines_path)), "PRONUNCIATION.json"),
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(lines_path))), "PRONUNCIATION.json"),
+    ):
+        if os.path.exists(cand):
+            with open(cand, "rb") as pf:
+                h.update(pf.read())
     h.update(f"|{voice}|{speed}".encode("utf-8"))
     cur_hash = h.hexdigest()
     hash_file = os.path.join(takes_dir, "lines.sha256")
@@ -144,11 +177,14 @@ def main():
         print(f"🔄 LINES.tsv changed — invalidated stale takes in {a.out}/", flush=True)
     with open(a.lines, encoding="utf-8") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
+    pmap = load_pronunciation_map(os.path.dirname(os.path.abspath(a.lines)) or ".")
+    if pmap:
+        print(f"🗣️ Loaded PRONUNCIATION.json ({len(pmap)} proper-noun overrides; captions preserved)", flush=True)
     for r in rows:
         p = f"{a.out}/{r['id']}.wav"
         if os.path.exists(p) and not a.force:
             continue                     # re-run safe unless --force
-        audio = synthesize_line(pipe, r["text"], voice=a.voice, speed=a.speed)
+        audio = synthesize_line(pipe, r["text"], voice=a.voice, speed=a.speed, pronunciation_map=pmap)
         sf.write(p, audio, 24000)
         print(f"[{r['id']}] {len(audio) / 24000:.2f}s: {r['text'][:40]}...", flush=True)
     print(f"takes in {a.out}/ -- next: python scripts/vo_join.py {a.out} {a.lines}")

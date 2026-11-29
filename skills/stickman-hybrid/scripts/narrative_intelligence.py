@@ -112,6 +112,54 @@ ACT_DEFINITIONS = [
 ]
 
 
+# Explicit AI-Cliché Closing Ban (Mission v4.4: enforce specific real-world twist payoffs)
+BANNED_CLICHE_CLOSINGS = [
+    r"remember\s+what\s+(?:might\s+)?lie[s]?\s+beneath\s+your\s+feet",
+    r"survival\s+is\s+the\s+mother\s+of\s+invention",
+    r"only\s+time\s+will\s+tell",
+    r"the\s+rest\s+is\s+history",
+    r"we\s+may\s+never\s+know\s+(?:for\s+sure|the\s+full\s+truth)",
+    r"what\s+lies\s+hidden\s+(?:below|beneath)",
+    r"makes\s+you\s+wonder\s+what\s+else",
+]
+CLICHE_CLOSINGS_PAT = re.compile("|".join(BANNED_CLICHE_CLOSINGS), flags=re.IGNORECASE)
+
+
+def check_cliche_closings(text):
+    """Returns list of matched banned AI-cliché closing phrases in text."""
+    hits = []
+    for pat in BANNED_CLICHE_CLOSINGS:
+        m = re.search(pat, str(text or ""), flags=re.IGNORECASE)
+        if m:
+            hits.append(m.group(0))
+    return hits
+
+
+def audit_script_originality_and_depth(lines, is_shorts=False):
+    """Audits script word budget (Shorts 50-58s / Long 4m30s-5m30s) and cliché closings."""
+    texts = [l.get("text", "") if isinstance(l, dict) else str(l) for l in (lines or [])]
+    total_words = sum(len(t.split()) for t in texts)
+    est_sec = total_words / 2.5
+    tail_text = " ".join(texts[-2:]) if len(texts) >= 2 else " ".join(texts)
+    cliches = check_cliche_closings(tail_text)
+    warnings = []
+    if is_shorts:
+        if total_words < 115 or total_words > 158:
+            warnings.append(f"Shorts word budget {total_words}w (~{est_sec:.1f}s) outside 50-58s target (130-150w)")
+    else:
+        if total_words < 640 or total_words > 880:
+            warnings.append(f"Long word budget {total_words}w (~{est_sec:.1f}s) outside 4m30s-5m30s target (680-850w)")
+    if cliches:
+        warnings.append(f"Banned AI-cliché closing detected: {cliches}")
+    return {
+        "total_words": total_words,
+        "est_duration_sec": round(est_sec, 1),
+        "cliche_hits": cliches,
+        "warnings": warnings,
+        "ok": len(warnings) == 0,
+    }
+
+
 def get_companion_status():
     """Returns load status of companion skills."""
     return {k: v["loaded"] for k, v in COMPANION_SKILLS.items()}

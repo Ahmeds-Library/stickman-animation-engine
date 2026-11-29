@@ -24,8 +24,8 @@ HUMAN_ROLES_REPLACEMENTS = [
     (r"\b(harbor\s+masters?)\b", r"2D stickman harbor masters with pure-white round heads and black stick limbs"),
     (r"\b(witnesses|onlookers?|spectators?)\b", r"2D stickman \1 with pure-white round heads and black stick limbs"),
     (r"\b(crowds?|people|persons?|humans?)\b", r"2D stickman figures with pure-white round heads and black stick limbs"),
-    (r"\b(workers?|laborers?)\b", r"2D stickman workers with pure-white round heads and black stick limbs"),
-    (r"\b(historians?|scholars?|scribes?)\b", r"2D stickman \1 with pure-white round heads and black stick limbs"),
+    (r"\b(workers?|laborers?|masons?|builders?|carvers?|engineers?|architects?|artisans?)\b", r"2D stickman \1 with pure crisp white round heads and black stick limbs"),
+    (r"\b(historians?|scholars?|scribes?|teachers?|students?|defenders?)\b", r"2D stickman \1 with pure crisp white round heads and black stick limbs"),
     (r"\b(priests?|monks?|prophets?)\b", r"2D stickman \1 with pure-white round heads and black stick limbs"),
 ]
 
@@ -43,20 +43,17 @@ def inline_rewrite_stickman_roles(text):
 
 # Core Stickman Purity Anchor
 STICKMAN_ANATOMY_ANCHOR = (
-    "2D stickman figure: pure flat crisp white round head, simple black dot eyes, "
-    "expressive ink mouth, thin black stick limbs, crisp black ink outlines, "
-    "zero realistic human anatomy, zero skin-toned heads"
+    "2D stickman: pure crisp white round head, simple black ink eyes, eyebrows and mouth, "
+    "thin black stick body and limbs, crisp ink outlines"
 )
 
 # Bright Airy 2D Editorial Daylight & Warm Golden-Amber Sunset Directives
 DAYLIGHT_STAGE_ANCHOR = (
-    "bright airy editorial daylight with clean skies, crisp unbleached pigments "
-    "(terracotta red, fresh green), gentle grounded contact shadows, zero milky haze"
+    "bright airy editorial daylight, clean skies, crisp pigments, gentle grounded contact shadows, zero milky haze"
 )
 
 SUNSET_RICH_ANCHOR = (
-    "warm golden-amber 2D editorial sunset sky with bright readable colors, "
-    "gentle grounded contact shadows, zero dark gloomy shadows or milky fog"
+    "warm golden-amber 2D editorial sunset sky, bright readable colors, gentle contact shadows, zero gloomy shadows"
 )
 
 SUNSET_SCENE_PAT = re.compile(
@@ -76,24 +73,31 @@ DARK_MOOD_PAT = re.compile(
 
 # Layered Negative Prompts
 NEGATIVE_STICKMAN = (
-    "no realistic humans, no detailed human faces, no skin-toned heads, no noses, no ears, "
-    "no anime characters, no 3D render, photorealistic, 3D CGI, photograph, realistic skin, "
-    "manga, heavy grey face shading"
+    "no realistic humans, no skin-toned heads, no noses, no ears, "
+    "no black silhouette heads, no solid colored orange or green faceless figures, no faceless mannequins, "
+    "no wings or fairies, no realistic human hands or faces, "
+    "no anime, 3D CGI, photorealistic, manga, grey face shading"
 )
 
 NEGATIVE_CLEANLINESS = (
-    "no text, no words, no letters, no text on screens, no words on monitors, no writing on scrolls, "
-    "no latin text, no lorem ipsum, no comic headers, watermark, phone bezel, comic border, "
-    "panel frame, paper margin, white frame, blurry"
+    "no text, words, letters, watermark, phone bezel, border, panel frame, paper margin, white frame, blurry"
 )
 
 NEGATIVE_LIGHTING = (
-    "no milky haze, no global white bloom, no overexposed bleached white, "
-    "no heavy dark moody shadows, no dark purple blotchy face shadows, no gloomy lighting"
+    "no milky haze, white bloom, overexposed white, heavy moody/purple shadows, gloomy lighting"
+)
+
+ANCIENT_ERA_PAT = re.compile(
+    r"\b(?:ancient|bce|bc|b\.c\.|medieval|century|phrygian|roman|greek|egypt|mesopotamia|"
+    r"anatolia|cappadocia|derinkuyu|carved\s+stone|underground\s+city|millstone|oil\s+lamp|"
+    r"chisel|tuff|spear|shield|torch|archaeolog|prehistoric|stone\s+age|bronze\s+age)\b",
+    flags=re.IGNORECASE,
 )
 
 NEGATIVE_ERA_ANCIENT = (
-    "no wristwatch, plastic, smartphone, electric light, modern cars"
+    "no wristwatch, plastic, smartphone, electric light, modern cars, "
+    "no modern office, no computer monitors, no fluorescent lights, no hard hats, "
+    "no hi-vis vests, no modern pipes or HVAC ducts, no cardboard boxes, no modern blueprints with O2 text"
 )
 
 LAZY_ADJECTIVE_SOUP_PAT = re.compile(
@@ -193,7 +197,7 @@ def audit_and_enhance_prompt(prompt, is_sticker=False, is_ancient=False, space="
         addons.append("centered, single object, crisp sharp edges")
     else:
         has_char_kw = bool(re.search(
-            r"\b(?:stickman|stick figure|stick-figure|white ball head|person|people|man|woman|child|boy|girl|human|caveman|worker|doctor|scientist|farmer|citizen|merchant|scribe|detective|soldier|villager|archaeologist|scholar|king|queen|emperor|priest|monk|god|goddess|deity|crowd|audience|warrior|leader|ruler|peasant|pastor|prophet|historian)\b",
+            r"\b(?:stickman|stick figure|stick-figure|white ball head|person|people|man|woman|child|boy|girl|human|caveman|worker|mason|builder|carver|engineer|architect|artisan|defender|teacher|student|doctor|scientist|farmer|citizen|merchant|scribe|detective|soldier|villager|archaeologist|scholar|king|queen|emperor|priest|monk|god|goddess|deity|crowd|audience|warrior|leader|ruler|peasant|pastor|prophet|historian)\b",
             raw_clean, re.IGNORECASE,
         ))
         wants_stickman = (not is_empty_world) and (
@@ -202,7 +206,7 @@ def audit_and_enhance_prompt(prompt, is_sticker=False, is_ancient=False, space="
         if is_empty_world:
             if "completely deserted" not in raw_clean.lower():
                 addons.append("completely deserted, zero people, no humans, no crowds, no cafes")
-        elif wants_stickman and "pure flat crisp white round head" not in raw_clean.lower():
+        elif wants_stickman and "pure crisp white round head" not in raw_clean.lower():
             addons.append(STICKMAN_ANATOMY_ANCHOR)
         if SUNSET_SCENE_PAT.search(raw_clean):
             if "golden-amber" not in raw_clean.lower():
@@ -228,7 +232,8 @@ def audit_and_enhance_prompt(prompt, is_sticker=False, is_ancient=False, space="
         negatives.append(NEGATIVE_CHROMA_STICKER)
     else:
         negatives.append(NEGATIVE_LIGHTING)
-    if is_ancient:
+    effective_ancient = bool(is_ancient or ANCIENT_ERA_PAT.search(raw_clean))
+    if effective_ancient:
         negatives.append(NEGATIVE_ERA_ANCIENT)
 
     negative_block = " Negative: " + ", ".join(negatives)

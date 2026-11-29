@@ -492,10 +492,9 @@ def main():
         except Exception:
             pass
 
-    if final_word_end > 0.0:
-        story_dur = final_word_end + 0.60
-    elif a.vo and os.path.exists(a.vo):
-        story_dur = media_len(a.vo) + 0.60
+    vo_len = media_len(a.vo) if (a.vo and os.path.exists(a.vo)) else 0.0
+    if final_word_end > 0.0 or vo_len > 0.0:
+        story_dur = max(final_word_end, vo_len) + 1.00
     else:
         story_dur = (max(c["t"] for c in cues) + 2.0) if cues else 10.0
 

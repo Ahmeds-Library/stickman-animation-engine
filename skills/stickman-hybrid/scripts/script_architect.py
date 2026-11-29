@@ -155,7 +155,9 @@ def generate_llm_prompt_specification(topic, format_type="both", lang="en", dura
             "Escalation & Open-Loop Bridges: End every act with a curiosity handoff into the next act so there are zero dead drop-off points.",
             "Full-Circle Emotional Payoff Ending: Always callback to the exact modern object/habit from the first 10 seconds to close the narrative loop.",
             "Natural Native Fluency: For Urdu / Roman Urdu, enforce natural conversational spoken style (relatable modern terms, punchy rhythm—never stiff textbook translations).",
-            "Calm Clause-Locked Documentary Pacing & Real Multi-Frame Density: Shorts (60–95s) target 26–36 UNIQUE Flow hero frames (~2.4s–3.2s avg shot pace) with max hold 3.5s; Long Documentary (4–6m) targets 58–80 UNIQUE Flow hero frames (~3.4s–4.2s avg shot pace) with max hold 4.2s. Whenever a narrative beat runs longer than 3.5s (Shorts) or 4.2s (Long), author multiple distinct sequential unique shots (Wide establishing -> Medium reaction -> Close-up detail, or action step 1 -> action step 2) via Google Flow so visuals constantly evolve with real cinematic momentum. NEVER split one static shot_XX.png across consecutive rows to bypass max-hold! Strict A->B->C linear flow; NEVER recycle images or ping-pong A->card->A!",
+            "Calm Clause-Locked Documentary Pacing & Real Multi-Frame Density: Shorts (50–58s strict target, ~130–150 words) target 20–26 UNIQUE Flow hero frames (~2.2s–2.8s avg shot pace) with max hold 3.5s; Long Documentary (4m30s–5m30s strict target, ~680–850 words) targets 58–80 UNIQUE Flow hero frames (~3.4s–4.2s avg shot pace) with max hold 4.2s. Whenever a narrative beat runs longer than 3.5s (Shorts) or 4.2s (Long), author multiple distinct sequential unique shots (Wide establishing -> Medium reaction -> Close-up detail, or action step 1 -> action step 2) via Google Flow so visuals constantly evolve with real cinematic momentum. NEVER split one static shot_XX.png across consecutive rows to bypass max-hold! Strict A->B->C linear flow; NEVER recycle images or ping-pong A->card->A!",
+            "Distinct Short vs Long Architectures (NEVER Stretch the Short): 9:16 Shorts (50-58s, ~130-150w) follow Fast Sensory Hook (0-3s) -> 1 Core Myth Shattered -> 3 Escalating Twists -> Thought-Provoking Punchline. 16:9 Long (4m30s-5m30s, ~680-850w) MUST build multi-act tension using Problem -> Failed Naive Assumption -> Genius Real Solution chains with specific historical enemies/stakes, sensory human survival details, and a specific real-world twist payoff. BANNED AI-cliche closings: never end with 'remember what lies beneath your feet' or 'survival is the mother of invention'.",
+            "Foreign Proper-Noun Phonetic Map (PRONUNCIATION.json): At Checkpoint 1, emit optional PRONUNCIATION.json mapping non-English or unusual proper nouns (e.g. {'Derinkuyu': 'Deh-reen-koo-yoo'}) so kokoro_vo.py pronounces them cleanly while LINES.tsv and WORDS.tsv captions preserve original spelling.",
             "High Purposeful Sticker Density: Plan 16–24 voice-locked stickers/animated .webp props per Short (~1 every 4–5s across illustrated shots) and 32–48 voice-locked stickers per Long documentary. Strict Voice-Sync Lock: Every sticker must land right on its exact spoken noun in WORDS.tsv inside the same scene (abs(stk_t - keyword_t) <= 0.35s).",
             "Rich Variety of Slow Staged Editorial Cards: Schedule 4–6 cards per Short and 12–18 cards per Long (spaced every 2–4 illustrated shots, never two blank cards back-to-back) rotating across strike_replace (with neutral transformation mode A -> B for historical shifts), split_compare (verified 50/50 polarity: MYTH is false/red, REALITY is true/green), scale_compare, checklist_build, inset_shelf, card_stat, data_timeline, chapter_breather. Card-to-Voice Sync: Card core nouns/numbers must be spoken in WORDS.tsv within [card_t0 - 0.5s, card_t1 + 0.5s].",
             "Mood-Tone Guard: Block cheerful/smiling prompts on dark, tragic, demon, drought, starvation, dying, disease, or crisis lines. Match visual mood to narrative weight.",
@@ -166,8 +168,8 @@ def generate_llm_prompt_specification(topic, format_type="both", lang="en", dura
             "Short punchy lines (2-5 words) MUST follow complex explanatory sentences.",
             "Mark Act 5 with 'The Vox Drop-Out' (0.8s silence before a paradigm-shifting revelation).",
             "Identify 4-8 physical, concrete objects as 2D transparent sticker props (1:1 aspect, magenta #FF00FF).",
-            "For Shorts (9:16): Fast-paced (40-60s), 0-3s thumb-stopping paradox hook, end with channel CTA.",
-            "For Long (16:9): Deep historical or scientific context, multi-scene pacing, philosophical payoff.",
+            "For Shorts (9:16): Fast-paced (50-58s, ~130-150 words), 0-3s sensory paradox hook -> 1 shattered myth -> 3 escalating twists -> punchline.",
+            "For Long (16:9): Deep multi-act documentary (4m30s-5m30s, ~680-850 words) using Problem -> Failed Naive Assumption -> Genius Real Solution chains, sensory survival details, and a real-world twist payoff (no AI-cliche closings).",
             "Apply all companion skill directives: emotional arc progression, visual palette contrast, loss aversion stakes, and data scale comparisons."
         ],
         "companion_skill_directives": companion_directives,
@@ -509,8 +511,54 @@ def compile_pipeline_files(script_branch, out_dir, is_shorts=False, style_tag="b
         except Exception as e:
             print(f"⚠️ Retention audit notice: {e}")
 
+    if narrative_intelligence and hasattr(narrative_intelligence, "audit_script_originality_and_depth"):
+        depth_res = narrative_intelligence.audit_script_originality_and_depth(lines_data, is_shorts=is_shorts)
+        for dw in depth_res.get("warnings", []):
+            print(f"⚠️ [Script Depth Advisory] {dw}")
+
     print(f"✅ Generated production assets for {out_dir}: SCRIPT.md, LINES.tsv, SCENES_HYBRID.tsv, METADATA.json")
     return True
+
+
+KNOWN_PROPER_NOUN_PHONETICS = {
+    "Derinkuyu": "Deh-reen-koo-yoo",
+    "Cappadocia": "Kah-pah-doh-sha",
+    "Kaymakli": "Ky-mahk-luh",
+    "Anatolia": "Ah-nah-toh-lee-ah",
+    "Phrygians": "Frij-ee-unz",
+    "Phrygian": "Frij-ee-un",
+    "Yakhchal": "Yahk-chahl",
+    "Qanat": "Kah-naht",
+}
+
+
+def write_pronunciation_map(out_root, blueprint=None, topic=""):
+    """Generates or updates optional PRONUNCIATION.json for foreign/unusual proper nouns at Checkpoint 1."""
+    pmap_path = os.path.join(out_root, "PRONUNCIATION.json")
+    merged = {}
+    if os.path.exists(pmap_path):
+        try:
+            existing = json.load(open(pmap_path, encoding="utf-8"))
+            if isinstance(existing, dict):
+                merged.update(existing)
+        except Exception:
+            pass
+    if isinstance(blueprint, dict) and isinstance(blueprint.get("pronunciation"), dict):
+        for k, v in blueprint["pronunciation"].items():
+            if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip():
+                merged[k.strip()] = v.strip()
+
+    corpus = f"{topic} {json.dumps(blueprint) if blueprint else ''}".lower()
+    for noun, phonetic in KNOWN_PROPER_NOUN_PHONETICS.items():
+        if noun.lower() in corpus and noun not in merged:
+            merged[noun] = phonetic
+
+    if merged:
+        os.makedirs(out_root, exist_ok=True)
+        with open(pmap_path, "w", encoding="utf-8") as pf:
+            json.dump(merged, pf, indent=2, ensure_ascii=False)
+        print(f"🗣️ Wrote {pmap_path} ({len(merged)} proper-noun phonetic overrides)")
+    return merged
 
 
 def sync_short_cta_duration(short_branch, long_branch, out_root="."):
@@ -615,6 +663,7 @@ def execute_architecture(topic, blueprint_path=None, blueprint_str=None, format_
         return spec
 
     validated = parse_and_validate_blueprint(blueprint)
+    write_pronunciation_map(out_root, blueprint=blueprint, topic=topic)
 
     if validated.get("short") and validated.get("long"):
         validated["short"] = sync_short_cta_duration(validated["short"], validated["long"], out_root=out_root)

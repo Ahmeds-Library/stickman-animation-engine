@@ -319,9 +319,35 @@ def create_upload_package(project_root, slug, topic, look="bright", no_flow_thum
     print(f"   • Checklists: POSTING_GUIDE.md (Publishing workflow & pinned comments)")
 
 
-def render_pipeline_video(sub_dir, fmt="9:16", out_name=None, dry_run=False, look="bright", captions="yes"):
+def build_render_command(fmt="9:16", out_name=None, look="bright", captions="yes", force_captions=False):
+    """Builds the render_pro.py CLI command with strict 16:9 clean-cinema (--no-captions) default."""
+    cmd = [
+        sys.executable, RENDER_PRO,
+        "--format", fmt,
+        "--audio", "mix_pro.wav",
+        "--scenes", "SCENES_HYBRID.tsv",
+        "--words", "WORDS.tsv",
+        "--look", look,
+    ]
+    if fmt == "16:9":
+        if force_captions:
+            cmd += ["--force-captions"]
+        else:
+            cmd += ["--no-captions"]
+        cmd += ["--outro-sec", "8.0"]
+    else:
+        if str(captions).lower() in ("no", "off", "false", "0"):
+            cmd += ["--no-captions"]
+        cmd += ["--outro-sec", "0.0"]
+    if out_name:
+        cmd += ["--out", out_name]
+    return cmd
+
+
+def render_pipeline_video(sub_dir, fmt="9:16", out_name=None, dry_run=False, look="bright", captions="yes", force_captions=False):
     """Enforces Pre-Render Quality Gate and renders MP4 video."""
-    print(f"\n🎬 Rendering Final MP4 Video for {sub_dir} (Format: {fmt}, Look: {look}, Captions: {captions})...")
+    eff_captions = "yes" if (fmt == "9:16" and str(captions).lower() not in ("no", "off", "false", "0")) or (fmt == "16:9" and force_captions) else "no"
+    print(f"\n🎬 Rendering Final MP4 Video for {sub_dir} (Format: {fmt}, Look: {look}, Captions: {eff_captions})...")
     cwd = os.getcwd()
     try:
         os.chdir(sub_dir)
@@ -337,24 +363,7 @@ def render_pipeline_video(sub_dir, fmt="9:16", out_name=None, dry_run=False, loo
             print(f"🔍 [DRY-RUN]: Pre-Render Gate passed for {sub_dir}. Video rendering skipped as requested.")
             return
 
-        cmd = [
-            sys.executable, RENDER_PRO,
-            "--format", fmt,
-            "--audio", "mix_pro.wav",
-            "--scenes", "SCENES_HYBRID.tsv",
-            "--words", "WORDS.tsv",
-            "--look", look,
-        ]
-        if fmt == "16:9" and str(captions).lower() not in ("yes", "true", "1"):
-            cmd += ["--no-captions"]
-        elif str(captions).lower() in ("no", "off", "false", "0"):
-            cmd += ["--no-captions"]
-        if fmt == "16:9":
-            cmd += ["--outro-sec", "8.0"]
-        else:
-            cmd += ["--outro-sec", "0.0"]
-        if out_name:
-            cmd += ["--out", out_name]
+        cmd = build_render_command(fmt=fmt, out_name=out_name, look=look, captions=captions, force_captions=force_captions)
         subprocess.run(cmd, check=True)
         print(f"✅ Render complete: {out_name or 'video.mp4'}")
     finally:
@@ -368,7 +377,8 @@ def main():
     parser.add_argument("--lang", choices=["en", "ur", "roman_urdu"], default="en", help="Narration language")
     parser.add_argument("--look", default="bright", help="Visual art style preset")
     parser.add_argument("--length", default="auto", help="Target duration")
-    parser.add_argument("--captions", choices=["yes", "no"], default="yes", help="Enable kinetic subtitles")
+    parser.add_argument("--captions", choices=["yes", "no"], default="yes", help="Enable kinetic subtitles on 9:16 Shorts")
+    parser.add_argument("--force-captions", action="store_true", default=False, help="Force kinetic subtitles on 16:9 Long (default: disabled)")
     parser.add_argument("--resume", choices=["all", "script", "voice", "assets", "render", "audit"], default="all")
     parser.add_argument("--action", default=None, help="Legacy action alias")
     parser.add_argument("--blueprint", default=None, help="Path to rich agent blueprint JSON")
@@ -455,7 +465,7 @@ def main():
                 if os.path.exists(ASSET_REGISTRY):
                     subprocess.run([sys.executable, ASSET_REGISTRY, root])
             if resume in ("all", "render"):
-                render_pipeline_video(long_dir, fmt="16:9", out_name=f"{slug}_long_16x9.mp4", dry_run=args.dry_run, look=args.look, captions=args.captions)
+                render_pipeline_video(long_dir, fmt="16:9", out_name=f"{slug}_long_16x9.mp4", dry_run=args.dry_run, look=args.look, captions=args.captions, force_captions=args.force_captions)
 
     # 5. Full Reinforcement Learning Evaluation & Experience Replay
     if not args.dry_run:

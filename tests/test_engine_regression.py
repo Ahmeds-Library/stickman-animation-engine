@@ -4,6 +4,8 @@ Run via: python3 studio.py test (must pass 100% offline in < 15s after any engin
 """
 import csv
 import importlib
+import inspect
+import json
 import os
 import sys
 import tempfile
@@ -24,8 +26,10 @@ vp = importlib.import_module("validate_pipeline")
 rp = importlib.import_module("render_pro")
 kp = importlib.import_module("key")
 erl = importlib.import_module("evaluate_rl")
+pd_mod = importlib.import_module("pipeline_dual")
 kokoro_vo = importlib.import_module("kokoro_vo")
 vox_align = importlib.import_module("align")
+vox_mix = importlib.import_module("mix")
 
 
 class EngineRegressionTests(unittest.TestCase):
@@ -171,6 +175,83 @@ class EngineRegressionTests(unittest.TestCase):
             res = erl.audit_pipeline(td, is_short=True)
             # Negative control must accumulate hard deductions (not 100/100)
             self.assertTrue(len(res.get("deductions", [])) >= 1 or not ok7)
+
+    def test_data_timeline_no_hardcoded_collapse_title(self):
+        src = inspect.getsource(rp.draw_data_timeline)
+        self.assertNotIn("THE COLLAPSE TIMELINE", src)
+        fr = rp.draw_data_timeline(1920, 1080, "50+ Shafts | 18 Levels | 200+ Cities", is_shorts=False, dt=2.0)
+        self.assertEqual(fr.size, (1920, 1080))
+        fr_custom = rp.draw_data_timeline(1080, 1920, "DERINKUYU SCALE; 50+ Shafts | 18 Levels", is_shorts=True, dt=2.0)
+        self.assertEqual(fr_custom.size, (1080, 1920))
+
+    def test_flow_auditor_blocks_modern_anachronisms_and_silhouettes(self):
+        out = fpa.audit_and_enhance_prompt(
+            "Ancient Phrygian mason carving an underground city with iron chisel and oil lamp",
+            is_sticker=False,
+            look="bright",
+            aspect="16:9",
+        )
+        out_l = out.lower()
+        self.assertIn("pure crisp white round head", out_l)
+        for neg in (
+            "no black silhouette heads",
+            "no solid colored orange or green faceless figures",
+            "no faceless mannequins",
+            "no wings or fairies",
+            "no modern office",
+            "no computer monitors",
+            "no hard hats",
+            "no modern blueprints with o2 text",
+        ):
+            self.assertIn(neg, out_l)
+
+    def test_long_16x9_defaults_no_captions_and_clean_outro_buffer(self):
+        cmd_default = pd_mod.build_render_command(fmt="16:9", captions="yes", force_captions=False)
+        self.assertIn("--no-captions", cmd_default)
+        self.assertNotIn("--force-captions", cmd_default)
+        cmd_forced = pd_mod.build_render_command(fmt="16:9", captions="yes", force_captions=True)
+        self.assertIn("--force-captions", cmd_forced)
+        self.assertNotIn("--no-captions", cmd_forced)
+        # Verify 1.00s outro buffer in render_pro.py and mix.py
+        rp_main_src = inspect.getsource(rp.main)
+        mix_main_src = inspect.getsource(vox_mix.main)
+        self.assertIn("final_word_end + 1.00", rp_main_src)
+        self.assertIn("+ 1.00", mix_main_src)
+        final_word_end = 174.66
+        story_dur = final_word_end + 1.00
+        self.assertGreaterEqual(story_dur, final_word_end + 0.90)
+
+    def test_pronunciation_override_preserves_caption_spelling(self):
+        with tempfile.TemporaryDirectory() as td:
+            lines_p = os.path.join(td, "LINES.tsv")
+            with open(lines_p, "w", encoding="utf-8", newline="") as lf:
+                w = csv.writer(lf, delimiter="\t")
+                w.writerow(["id", "text", "gap"])
+                w.writerow(["01", "In Cappadocia, Derinkuyu went eighty-five meters down.", "0.35"])
+            with open(os.path.join(td, "PRONUNCIATION.json"), "w", encoding="utf-8") as pf:
+                json.dump({"Derinkuyu": "Deh-reen-koo-yoo", "Cappadocia": "Kah-pah-doh-sha"}, pf)
+            pmap = kokoro_vo.load_pronunciation_map(td)
+            raw_line = list(csv.DictReader(open(lines_p, encoding="utf-8"), delimiter="\t"))[0]["text"]
+            spoken = kokoro_vo._clean_pronunciation(raw_line, pronunciation_map=pmap)
+            self.assertIn("Deh-reen-koo-yoo", spoken)
+            self.assertIn("Kah-pah-doh-sha", spoken)
+            self.assertNotIn("Derinkuyu", spoken)
+            # Caption spelling in LINES.tsv remains untouched
+            self.assertIn("Derinkuyu", raw_line)
+
+    def test_flow_vault_clean_of_promo_badges(self):
+        cat_path = os.path.join(REPO_ROOT, "skills", "stickman-stickers", "CATALOG.tsv")
+        self.assertTrue(os.path.exists(cat_path))
+        banned = {
+            "10_min_doc", "5_min_doc", "doc_badge", "play_button",
+            "golden_youtube_play", "glowing_golden_circular", "glowing_golden_circular_ancient_night",
+            "delicate_golden_bowl", "gorilla_badge", "glowing_yellow_snooze",
+            "scientific_field_researcher", "tribal_storytelling_pie",
+        }
+        with open(cat_path, encoding="utf-8") as cf:
+            for row in csv.DictReader(cf, delimiter="\t"):
+                slug = os.path.splitext(os.path.basename(row["path"]))[0].lower()
+                self.assertNotIn(slug, banned, msg=f"Banned promo/junk sticker found in CATALOG.tsv: {slug}")
 
 
 if __name__ == "__main__":

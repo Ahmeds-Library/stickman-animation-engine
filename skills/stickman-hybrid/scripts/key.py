@@ -174,7 +174,9 @@ def is_neutral_grey_box(img_or_path):
         dx = np.abs(np.diff(luma, axis=1, prepend=luma[:, :1]))
         dy = np.abs(np.diff(luma, axis=0, prepend=luma[:1, :]))
         edge_density = float(((dx > 12.0) | (dy > 12.0))[opaque].mean())
-        if edge_density < 0.12:
+        luma_std = float(luma[opaque].std())
+        opaque_frac = float(opaque.mean())
+        if edge_density < 0.12 and (luma_std < 18.0 or opaque_frac > 0.72):
             return True, f"Un-keyed neutral-grey box ({grey_ratio*100:.1f}% flat grey, edge_density={edge_density:.3f} < 0.12)"
     return False, "OK"
 

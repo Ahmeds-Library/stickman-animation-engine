@@ -542,7 +542,7 @@ def calculate_intelligent_sticker_anchor(
 
     req = str(requested_pos or "").lower()
 
-    # Respect explicit fractional coords if collision-free
+    # Respect explicit fractional coords if collision-free & head-safe
     if "," in req:
         try:
             pts = [float(x.strip()) for x in req.split(",") if x.strip()]
@@ -550,12 +550,12 @@ def calculate_intelligent_sticker_anchor(
                 req_cx = max(min_safe_x, min(int(W * pts[0]), max_safe_x))
                 req_cy = max(min_safe_y, min(int(H * pts[1]), max_safe_y))
                 bx0, by0 = req_cx - item_w // 2, req_cy - item_h // 2
-                if not _collides(bx0, by0, bx0 + item_w, by0 + item_h):
+                if not _collides(bx0, by0, bx0 + item_w, by0 + item_h) and not _overlaps_head(bx0, by0, bx0 + item_w, by0 + item_h):
                     return req_cx, req_cy, 1.0
         except Exception:
             pass
 
-    # Detect round white stickman head bounding boxes so stickers never cover character faces
+    # Detect round white stickman head bounding boxes so stickers never cover character faces (including close-ups up to 24% frame area)
     def _detect_stickman_head_boxes(im):
         boxes = []
         try:
@@ -573,7 +573,7 @@ def calculate_intelligent_sticker_anchor(
                 comp = (lbl[sl] == cid)
                 area = int(comp.sum())
                 ar = area / max(1, tot)
-                if not (0.0008 <= ar <= 0.06):
+                if not (0.0005 <= ar <= 0.24):
                     continue
                 bh = sl[0].stop - sl[0].start
                 bw = sl[1].stop - sl[1].start
@@ -585,9 +585,9 @@ def calculate_intelligent_sticker_anchor(
                 x0, x1 = max(0, sl[1].start - 3), min(arr.shape[1], sl[1].stop + 3)
                 sub = (lbl[y0:y1, x0:x1] == cid)
                 ring = ndimage.binary_dilation(sub, iterations=3) & (~sub)
-                if ring.sum() > 0 and (ink_m[y0:y1, x0:x1][ring].sum() / float(ring.sum())) >= 0.18:
-                    boxes.append((max(0, sl[1].start - 10), max(0, sl[0].start - 10),
-                                  min(arr.shape[1], sl[1].stop + 10), min(arr.shape[0], sl[0].stop + 10)))
+                if ring.sum() > 0 and (ink_m[y0:y1, x0:x1][ring].sum() / float(ring.sum())) >= 0.16:
+                    boxes.append((max(0, sl[1].start - 18), max(0, sl[0].start - 18),
+                                  min(arr.shape[1], sl[1].stop + 18), min(arr.shape[0], sl[0].stop + 18)))
         except Exception:
             pass
         return boxes
@@ -749,7 +749,17 @@ def calculate_intelligent_sticker_anchor(
 
     bw, bh = max(32, int(item_w * 0.58)), max(32, int(item_h * 0.58))
     msx, mxsx, msy, mxsy = _bounds_for_size(bw, bh)
-    return max(msx, min(candidates[0][1], mxsx)), max(msy, min(candidates[0][2], mxsy)), 0.58
+    best_fb = (max(msx, min(candidates[0][1], mxsx)), max(msy, min(candidates[0][2], mxsy)))
+    best_fb_pen = float("inf")
+    for _, raw_cx, raw_cy in list(candidates) + list(safety_net):
+        cx = max(msx, min(raw_cx, mxsx))
+        cy = max(msy, min(raw_cy, mxsy))
+        bx0, by0, bx1, by1 = cx - bw // 2, cy - bh // 2, cx + bw // 2, cy + bh // 2
+        pen = (2000.0 if _collides(bx0, by0, bx1, by1) else 0.0) + (1000.0 if _overlaps_head(bx0, by0, bx1, by1) else 0.0)
+        if pen < best_fb_pen:
+            best_fb_pen = pen
+            best_fb = (cx, cy)
+    return best_fb[0], best_fb[1], 0.58
 
 
 def draw_bars(fr, spec, t_rel, w, h, is_shorts):
@@ -1557,6 +1567,14 @@ def draw_card_stat(w, h, text, is_shorts=False, dt=0.0, sticker_im=None):
                 _draw_live_ink_underline(d2, W2 // 2 - rule_w // 2, cur_y + 18, W2 // 2 + rule_w // 2, cur_y + 24,
                                          progress=ease_und, color=ACCENT + (240,), width=10)
                 overlay2.alpha_composite(sub_block, (W2 // 2 - sub_block.width // 2, cur_y + 46 + dy_sub))
+                # Geometric scale-tick accent rule below stat sub-label so bare cards remain visually anchored
+                scale_y = cur_y + 68 + sub_block.height + dy_sub
+                sw_half = int(min(int(W2 * 0.34), max(220, rule_w * 0.65)) * max(0.25, ease_und))
+                d2.line((W2 // 2 - sw_half, scale_y, W2 // 2 + sw_half, scale_y), fill=INK + (115,), width=5)
+                for tk in range(-4, 5):
+                    tx = W2 // 2 + int(sw_half * tk / 4.0)
+                    th = 18 if tk % 2 == 0 else 10
+                    d2.line((tx, scale_y - th, tx, scale_y + th), fill=ACCENT + (185,) if tk == 0 else INK + (110,), width=4)
 
     else:
         # Long (16:9): Clean authoritative widescreen editorial composition with registration corners & per-line highlighters
@@ -1652,6 +1670,13 @@ def draw_card_stat(w, h, text, is_shorts=False, dt=0.0, sticker_im=None):
                 _draw_live_ink_underline(d2, W2 // 2 - rule_w // 2, cur_y + 14, W2 // 2 + rule_w // 2, cur_y + 20,
                                          progress=ease_und, color=ACCENT + (240,), width=10)
                 overlay2.alpha_composite(sub_block, (W2 // 2 - sub_block.width // 2, cur_y + 44 + dy_sub))
+                scale_y = cur_y + 72 + sub_block.height + dy_sub
+                sw_half = int(min(int(W2 * 0.28), max(260, rule_w * 0.62)) * max(0.25, ease_und))
+                d2.line((W2 // 2 - sw_half, scale_y, W2 // 2 + sw_half, scale_y), fill=INK + (115,), width=5)
+                for tk in range(-4, 5):
+                    tx = W2 // 2 + int(sw_half * tk / 4.0)
+                    th = 18 if tk % 2 == 0 else 10
+                    d2.line((tx, scale_y - th, tx, scale_y + th), fill=ACCENT + (185,) if tk == 0 else INK + (110,), width=4)
 
     overlay = overlay2.resize((w, h), Image.LANCZOS)
     fr = card_bg(w, h).convert("RGBA")
@@ -1884,18 +1909,27 @@ def draw_split_compare(w, h, text, is_shorts=False, dt=0.0, left_sticker=None, r
     return fr
 
 
-def draw_data_timeline(w, h, text, is_shorts=False, dt=0.0, accent_sticker=None, duration=4.0):
-    """Archetype 6: Mobile-Readable Editorial Timeline Infographic (Per-Row Contextual Stickers from Stickman-Stickers Vault, Bold Typography, Accent Left Stripes)."""
+def draw_data_timeline(w, h, text, is_shorts=False, dt=0.0, accent_sticker=None, duration=4.0, title_hint=None):
+    """Archetype 6: Mobile-Readable Editorial Timeline Infographic (Dynamic Title, Per-Row Contextual Stickers from Stickman-Stickers Vault, Bold Typography, Accent Left Stripes)."""
     W2, H2 = 2 * w, 2 * h
     overlay2 = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
     d2 = ImageDraw.Draw(overlay2)
 
-    title_str = "THE COLLAPSE TIMELINE"
     raw_body = text
     if ";" in text:
         title_str, _, raw_body = text.partition(";")
         title_str = title_str.strip().upper()
-    parts = [p.strip() for p in raw_body.split("|") if p.strip()] if "|" in raw_body else ["1200 BC: MEGADROUGHT", "1190 BC: INVASION", "1177 BC: TOTAL COLLAPSE"]
+    elif title_hint and str(title_hint).strip():
+        title_str = str(title_hint).strip().upper()
+    else:
+        body_l = str(raw_body or "").lower()
+        if any(k in body_l for k in ("shaft", "level", "engineer", "city", "cities", "meter", "stone", "door", "tunnel")):
+            title_str = "ENGINEERING SCALE"
+        elif any(k in body_l for k in ("bc", "bce", "century", "era", "year")):
+            title_str = "HISTORICAL TIMELINE"
+        else:
+            title_str = "KEY MILESTONES"
+    parts = [p.strip() for p in raw_body.split("|") if p.strip()] if "|" in raw_body else ["STAGE 1: ORIGIN", "STAGE 2: SHIFT", "STAGE 3: IMPACT"]
     n_blocks = max(1, min(5, len(parts)))
     parts = parts[:n_blocks]
 
@@ -3267,8 +3301,9 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--look", default=None, help="Color look: bright (default), warm, ink, painted, night")
     ap.add_argument("--kenburns", action="store_true", default=False, help="Enable subtle Ken Burns drift (default: disabled to preserve full uncropped image)")
-    ap.add_argument("--captions", dest="subtitles", action="store_true", default=None, help="Render kinetic captions")
+    ap.add_argument("--captions", dest="subtitles", action="store_true", default=None, help="Render kinetic captions (9:16 default)")
     ap.add_argument("--no-captions", dest="subtitles", action="store_false", help="Render without captions")
+    ap.add_argument("--force-captions", action="store_true", default=False, help="Force kinetic captions even on 16:9 widescreen")
     ap.add_argument("--caption-font", default=None, help="Override kinetic caption font role or TTF path (caption, modern, montserrat, kalam, hero, etc.)")
     ap.add_argument("--clip-seconds", type=float, default=None, help="Clip to first N seconds (e.g. short clip from long video)")
     ap.add_argument("--title", default=None, help="Header text for Shorts format")
@@ -3278,8 +3313,13 @@ def main():
     ap.add_argument("--frame-out", default="frame.png", help="Output path for single still frame")
     ap.add_argument("--outro-sec", type=float, default=None, help="Duration of standalone music-only outro (default: 8.0 for 16:9, 0.0 for 9:16)")
     args = ap.parse_args()
-    if args.subtitles is None:
-        args.subtitles = (args.format == "9:16")
+    if args.format == "16:9":
+        # Clean Cinema Default: 16:9 Long documentaries ALWAYS render without Shorts captions unless --force-captions is passed
+        if args.subtitles and not args.force_captions:
+            print("🎬 [16:9 Clean Cinema] Overriding --captions to False (pass --force-captions to override).")
+        args.subtitles = bool(args.force_captions)
+    elif args.subtitles is None:
+        args.subtitles = True
     if args.format == "9:16":
         args.outro_sec = 0.0  # Strict mandate: NEVER attach 16:9 end-screen cards to 9:16 Shorts!
     elif args.outro_sec is None:
@@ -3447,7 +3487,7 @@ def main():
 
     if args.outro_sec > 0:
         if final_word_end > 0.0:
-            story_dur = max(final_word_end + 0.60, total - args.outro_sec)
+            story_dur = max(final_word_end + 1.00, total - args.outro_sec)
         else:
             story_dur = max(0.1, total - args.outro_sec)
         total = max(total, story_dur + args.outro_sec)
@@ -3809,6 +3849,15 @@ def main():
                 elif o_img not in ("tag", "count") and not o_img.startswith("bars:"):
                     res_path = resolve_sticker_path(o_img)
                     if res_path:
+                        stk_base_c = os.path.splitext(os.path.basename(o_img))[0].lower()
+                        try:
+                            import director_supervisor as _ds_mod
+                            _is_mm, _ = _ds_mod.is_card_sticker_mismatched(stk_base_c, txt_x, "")
+                        except Exception:
+                            _is_mm = False
+                        if _is_mm:
+                            nat_consumed.add(idx)
+                            continue
                         if is_split_c:
                             if "left" in o_pos and not left_stk:
                                 left_stk = res_path
@@ -3847,7 +3896,12 @@ def main():
         elif tok in ("split_compare", "split_contrast") or tok_b in ("split_compare", "split_contrast") or tok_k in ("split_compare", "split_contrast") or tok.startswith("split_") or tok_b.startswith("split_") or tok_k.startswith("split_"):
             fr_out = draw_split_compare(W, H, txt_x, is_shorts=is_shorts, dt=dt_x, left_sticker=left_stk, right_sticker=right_stk, left_stamp=left_stmp, right_stamp=right_stmp, duration=dur_x)
         elif tok in ("bar_timeline", "timeline") or tok_b in ("bar_timeline", "timeline") or tok_k in ("bar_timeline", "timeline") or tok.startswith(("timeline_", "bar_")) or tok_b.startswith(("timeline_", "bar_")) or tok_k.startswith(("timeline_", "bar_")):
-            fr_out = draw_data_timeline(W, H, txt_x, is_shorts=is_shorts, dt=dt_x, accent_sticker=paired_stk, duration=dur_x)
+            tl_hint = None
+            for pt_e in str(sc_x.get("extra", "")).split(","):
+                if pt_e.strip().lower().startswith("title:"):
+                    tl_hint = pt_e.strip().split(":", 1)[1].strip()
+                    break
+            fr_out = draw_data_timeline(W, H, txt_x, is_shorts=is_shorts, dt=dt_x, accent_sticker=paired_stk, duration=dur_x, title_hint=tl_hint)
         elif tok in ("stat_pie", "stat_ring") or tok_b in ("stat_pie", "stat_ring") or tok_k in ("stat_pie", "stat_ring") or tok.startswith("stat_") or tok_b.startswith("stat_") or tok_k.startswith("stat_"):
             fr_out = draw_stat_pie(W, H, txt_x, is_shorts=is_shorts, dt=dt_x, accent_sticker=paired_stk)
         elif is_breath_c:
@@ -4381,7 +4435,9 @@ def main():
 
             rest_w = max(1, int(item_im.width * auto_q))
             rest_h = max(1, int(item_im.height * auto_q))
-            occupied_boxes.append((target_cx - rest_w // 2, target_cy - rest_h // 2, target_cx + rest_w // 2, target_cy + rest_h // 2))
+            halo_pad = 24 if img_path != "card" else 8
+            occupied_boxes.append((cx - rest_w // 2 - halo_pad, cy - rest_h // 2 - halo_pad,
+                                   cx + rest_w // 2 + halo_pad, cy + rest_h // 2 + halo_pad))
 
             # Apply opacity fade (smooth entrance fade-in and exit fade-out)
             if alpha < 0.999:

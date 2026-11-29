@@ -57,7 +57,33 @@ MODERN_ELECTRIC_DIGITAL_PROPS = {
     "battery", "robot", "rocket", "airplane", "fridge", "briefcase",
 }
 GENERIC_METAPHOR_PROPS = {"mit_anim_lightbulb_glow", "cc0_anim_sparkle_burst", "mit_anim_clock_tick"}
-BANNED_BRAND_ASSETS = {"channel_badge", "ancient_nights", "ancient_nights_logo"}
+BANNED_BRAND_ASSETS = {
+    "channel_badge", "ancient_nights", "ancient_nights_logo",
+    "10_min_doc", "5_min_doc", "doc_badge", "play_button",
+    "golden_youtube_play", "glowing_golden_circular", "glowing_golden_circular_ancient_night",
+    "delicate_golden_bowl", "gorilla_badge", "glowing_yellow_snooze",
+    "scientific_field_researcher", "tribal_storytelling_pie",
+}
+
+CONFLICTING_PROP_RULES = [
+    ({"vent", "ventilation", "hvac", "shaft"}, {"millstone", "door", "roll", "shut", "gate"}),
+    ({"ice", "frost", "snow", "bundle", "freeze"}, {"well", "water", "aquifer", "spring", "mud", "hut", "huts"}),
+    ({"nail"}, {"chisel"}),
+    ({"snooze", "sleep", "butter"}, {"flashlight", "torch", "lamp"}),
+    ({"column", "pillar", "ruin"}, {"torch", "fire", "flame"}),
+]
+
+
+def is_card_sticker_mismatched(stk_slug, card_text="", spoken_text=""):
+    """Rejects cross-domain sticker pairings on editorial cards and scenes."""
+    s_toks = set(re.findall(r"[a-z]{3,}", str(stk_slug or "").lower()))
+    ctx_toks = set(re.findall(r"[a-z]{3,}", f"{card_text} {spoken_text}".lower()))
+    if not s_toks or not ctx_toks:
+        return False, ""
+    for prop_set, ctx_set in CONFLICTING_PROP_RULES:
+        if (s_toks & prop_set) and (ctx_toks & ctx_set) and not (s_toks & ctx_set):
+            return True, f"Cross-domain mismatch: sticker '{stk_slug}' conflicts with context {sorted(ctx_toks & ctx_set)}"
+    return False, ""
 STOPWORDS = {
     "a", "an", "the", "with", "and", "in", "of", "to", "for", "on", "by", "at", "from", "into", "across",
     "cartoon", "sticker", "flat", "style", "color", "colors", "illustration", "modern", "ancient",
@@ -919,7 +945,16 @@ def supervise_project(project_dir=".", pre_spend=False):
             reason = "Literal spoken proof and era-compatible distinct from background shot"
             is_special = stk_base in ("stamp_x", "stamp_check", "stamp_false", "stamp_true", "stamp_myth", "count", "tag") or ov["img"].startswith("bars:")
 
-            if not is_special and stk_base in scene_approved_stk:
+            if not is_special and stk_base.lower() in BANNED_BRAND_ASSETS:
+                status = "REJECTED_BANNED_PROMO"
+                reason = f"Banned promo/meta badge asset '{stk_base}'"
+            elif not is_special:
+                _mm, _mm_reason = is_card_sticker_mismatched(stk_base, sc.get("text", ""), spoken_text)
+                if _mm:
+                    status = "REJECTED_NONLITERAL"
+                    reason = _mm_reason
+
+            if status == "APPROVED" and not is_special and stk_base in scene_approved_stk:
                 status = "REJECTED_REDUNDANT"
                 reason = f"Duplicate identical sticker '{stk_base}' already active in scene {sc['cue']}"
             elif not is_special and not is_era_compatible(stk_raw_toks, scene_corpus):

@@ -378,7 +378,30 @@ def inspect_sticker_cutout_quality(png_path):
         return False, f"Cannot read sticker: {e}"
 
 
-BANNED_BRAND_ASSETS = {"channel_badge", "ancient_nights", "ancient_nights_logo"}
+BANNED_BRAND_ASSETS = {
+    "channel_badge", "ancient_nights", "ancient_nights_logo",
+    "10_min_doc", "5_min_doc", "doc_badge", "play_button",
+    "golden_youtube_play", "glowing_golden_circular", "glowing_golden_circular_ancient_night",
+    "delicate_golden_bowl", "gorilla_badge", "glowing_yellow_snooze",
+    "scientific_field_researcher", "tribal_storytelling_pie",
+}
+
+CONFLICTING_CARD_PROP_RULES = [
+    ({"vent", "ventilation", "hvac", "shaft"}, {"millstone", "door", "roll", "shut", "gate"}),
+    ({"ice", "frost", "snow", "bundle", "freeze"}, {"well", "water", "aquifer", "spring", "mud", "hut", "huts"}),
+    ({"nail"}, {"chisel"}),
+    ({"snooze", "sleep", "butter"}, {"flashlight", "torch", "lamp"}),
+    ({"column", "pillar", "ruin"}, {"torch", "fire", "flame"}),
+]
+
+
+def _check_card_sticker_mismatch(stk_slug, card_text):
+    s_toks = set(re.findall(r"[a-z]{3,}", str(stk_slug or "").lower()))
+    c_toks = set(re.findall(r"[a-z]{3,}", str(card_text or "").lower()))
+    for prop_set, ctx_set in CONFLICTING_CARD_PROP_RULES:
+        if (s_toks & prop_set) and (c_toks & ctx_set) and not (s_toks & ctx_set):
+            return True, f"Mismatched sticker '{stk_slug}' for card '{card_text}'"
+    return False, ""
 
 
 def validate_stickers_and_shots(project_dir="."):
@@ -416,6 +439,7 @@ def validate_stickers_and_shots(project_dir="."):
 
     with open(scenes_path, "r", encoding="utf-8", errors="ignore") as f:
         reader = csv.DictReader(f, delimiter="\t")
+        last_card_text = ""
         for row_idx, r in enumerate(reader, 1):
             total_scenes += 1
             cue = r.get("cue", "").strip()
@@ -428,7 +452,11 @@ def validate_stickers_and_shots(project_dir="."):
                         stk_slug = os.path.splitext(os.path.basename(img_token))[0].lower()
                         if stk_slug in BANNED_BRAND_ASSETS:
                             flawed_stickers.append(f"Row {row_idx}: '{img_token}': Banned unrelated brand/logo asset '{stk_slug}'")
-                        elif declared_elements and stk_slug not in declared_elements:
+                        elif last_card_text:
+                            _mm_c, _mm_msg = _check_card_sticker_mismatch(stk_slug, last_card_text)
+                            if _mm_c:
+                                flawed_stickers.append(f"Row {row_idx}: '{img_token}': {_mm_msg}")
+                        if not any(stk_slug in err for err in flawed_stickers[-1:]) and declared_elements and stk_slug not in declared_elements:
                             flawed_stickers.append(f"Row {row_idx}: '{img_token}': Undeclared element '{stk_slug}' missing from ELEMENTS.tsv")
                     resolved_path, exists = resolve_sticker_path(img_token, project_dir)
                     total_stickers += 1
@@ -450,7 +478,9 @@ def validate_stickers_and_shots(project_dir="."):
                     shot_token.startswith(arch_pfx2) or
                     shot_base.startswith(arch_pfx2) or
                     shot_prefix.startswith(arch_pfx2)):
+                    last_card_text = r.get("text", "").strip()
                     continue
+                last_card_text = ""
                 if shot_file:
                     # Check candidate locations for shot
                     shot_cands = [

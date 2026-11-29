@@ -92,6 +92,13 @@ KNOWN_MINI_SCENE_SLUGS = {
     "tribal_storytelling_pie",
     "campfire_circle",
 }
+BANNED_PROMO_SLUGS = {
+    "10_min_doc", "5_min_doc", "doc_badge", "play_button",
+    "channel_badge", "ancient_nights", "ancient_nights_logo",
+    "golden_youtube_play", "glowing_golden_circular", "glowing_golden_circular_ancient_night",
+    "delicate_golden_bowl", "gorilla_badge", "glowing_yellow_snooze",
+    "scientific_field_researcher", "tribal_storytelling_pie",
+}
 
 
 def is_mini_scene_prop(png_path, name_or_tags=""):
@@ -195,6 +202,8 @@ def rebuild_catalog(skill_dir=None):
             fp = os.path.join(root, fn)
             meta = _sidecar_tags(fp)
             base = os.path.splitext(fn)[0]
+            if base.lower() in BANNED_PROMO_SLUGS:
+                continue
             raw_tags = meta.get("tags", "")
             toks = tokenize_text(f"{base} {raw_tags}")
             cat = meta.get("category") or infer_category(f"{base} {raw_tags}")
@@ -261,6 +270,8 @@ def search_stickers(query, min_score=0.35, require_alpha_ok=True, single_object_
                 continue
 
             base = os.path.splitext(os.path.basename(rel_p))[0]
+            if base.lower() in BANNED_PROMO_SLUGS:
+                continue
             if single_object_only and is_mini_scene_prop(abs_p, row.get("tags", "")):
                 continue
 

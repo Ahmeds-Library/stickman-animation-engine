@@ -338,6 +338,20 @@ def register_sticker_in_global_vault(src_png, slug_name, tags=""):
 ALCOHOL_EXCLUDE_TOKENS = {"wine", "beer", "champagne", "ale", "liquor", "whiskey", "vodka"}
 SODA_SPECIFIC_TOKENS = {"soda", "cola", "fizzy", "softdrink", "sprite", "coke", "pepsi"}
 MINI_SCENE_SLUGS = {"skull_fossil", "scientific_field_researcher", "tribal_storytelling_pie", "campfire_circle"}
+BANNED_PROMO_SLUGS = {
+    "10_min_doc", "5_min_doc", "doc_badge", "play_button",
+    "channel_badge", "ancient_nights", "ancient_nights_logo",
+    "golden_youtube_play", "glowing_golden_circular", "glowing_golden_circular_ancient_night",
+    "delicate_golden_bowl", "gorilla_badge", "glowing_yellow_snooze",
+    "scientific_field_researcher", "tribal_storytelling_pie",
+}
+MODIFIER_ONLY_TOKENS = {
+    "yellow", "golden", "gold", "silver", "bronze", "iron", "wooden", "wood",
+    "stone", "clay", "ancient", "modern", "old", "new", "big", "small", "tiny",
+    "huge", "tall", "short", "long", "heavy", "light", "dark", "bright", "glowing",
+    "burning", "crumbling", "broken", "round", "square", "circular", "sleek",
+    "classic", "rustic", "antique", "ornate", "clear", "pure", "deep", "thick",
+}
 MODERN_ONLY_PROPS = {
     "lightbulb", "bulb", "electric", "lamp", "phone", "smartphone", "laptop",
     "computer", "screen", "watch", "clock", "alarm", "soda", "candy", "car",
@@ -361,7 +375,9 @@ def find_reusable_sticker(query_text, project_root, threshold=0.70, single_objec
         
     query_raw = clean_tokens(query_text)
     query_exp = expand_tokens(query_raw)
-    query_domains = get_concept_domains_for_tokens(query_raw | query_exp)
+    query_core = (query_raw - MODIFIER_ONLY_TOKENS) or query_raw
+    query_core_exp = expand_tokens(query_core)
+    query_domains = get_concept_domains_for_tokens(query_core | query_core_exp)
     
     if not query_raw and not query_domains:
         return None
@@ -379,11 +395,15 @@ def find_reusable_sticker(query_text, project_root, threshold=0.70, single_objec
         if not os.path.exists(cand_path) or os.path.getsize(cand_path) < 1000:
             continue
         cand_slug = os.path.splitext(os.path.basename(cand_path))[0].lower()
+        if cand_slug in BANNED_PROMO_SLUGS:
+            continue
         if single_object_only and cand_slug in MINI_SCENE_SLUGS:
             continue
             
         cand_raw = set(item.get("tokens", []))
         cand_exp = set(item.get("expanded_tokens", []))
+        cand_core = (cand_raw - MODIFIER_ONLY_TOKENS) or cand_raw
+        cand_core_exp = expand_tokens(cand_core)
         if not wants_alcohol and ((cand_raw | cand_exp) & ALCOHOL_EXCLUDE_TOKENS):
             continue
         if wants_soda and not ((cand_raw | cand_exp) & (SODA_SPECIFIC_TOKENS | {"can", "beverage"})):
@@ -411,11 +431,13 @@ def find_reusable_sticker(query_text, project_root, threshold=0.70, single_objec
         # 3. Character Trigram Cosine (Weight 0.25)
         trigram_score = trigram_cosine_similarity(query_text, cand_name)
         
-        # Must have real content overlap: token overlap, synonym overlap, or high trigram match on core subject
-        has_token_overlap = bool((query_raw | query_exp) & (cand_raw | cand_exp))
-        synonym_overlap = any((k in query_exp) and (k in cand_exp) for k in SYNONYMS.keys())
-        
-        if not (has_token_overlap or synonym_overlap or trigram_score >= 0.70):
+        # Must have real content overlap on non-modifier core nouns or compatible concept domain
+        has_token_overlap = bool((query_core | query_core_exp) & (cand_core | cand_core_exp))
+        synonym_overlap = any((k in query_core_exp) and (k in cand_core_exp) for k in SYNONYMS.keys())
+        if query_domains and cand_domains and not shared_domains and not has_token_overlap:
+            continue
+
+        if not (has_token_overlap or synonym_overlap or trigram_score >= 0.72):
             continue
 
         combined_score = (0.40 * concept_score) + (0.35 * jaccard_score) + (0.25 * trigram_score)

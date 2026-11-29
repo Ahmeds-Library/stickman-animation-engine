@@ -27,7 +27,7 @@ Every AI agent must memorize and enforce these 10 non-negotiable rules:
 | **1** | **100% Google Flow Art** | All visuals (scenes and stickers) **MUST** be generated through Google Flow (`flow-auto`). **ZERO procedural PIL drawing** or AI video models. |
 | **2** | **Zero Git Operations** | **NEVER** run `git commit`, `git push`, or alter git configuration. The user manages git manually. |
 | **3** | **Canonical Visual Look** | Strictly follow `look: bright` from `boat_hi`. Clean 2D cartoon, black ink outlines, flat color with soft shading, bright daylight palette. **Never** use sepia or vintage brown paper unless explicitly commanded. |
-| **4** | **Dual Decoupled Pipelines for "Both"** | When format is "Both", run **two completely decoupled pipelines**: `short/` (9:16 vertical, 40-70s) and `long/` (16:9 widescreen, 5-10m). **Never letterbox or pillarbox** between them. |
+| **4** | **Dual Decoupled Pipelines for "Both"** | When format is "Both", run **two completely decoupled pipelines**: `short/` (9:16 vertical, 50–58s, ~130–150w, kinetic captions) and `long/` (16:9 widescreen, 4m30s–5m30s, ~680–850w, clean `--no-captions` default). **Never stretch the Short or letterbox** between them. |
 | **5** | **Zero-Waste Shared Sticker Registry** | **Never generate separate duplicate stickers** for Shorts and Long. Query `asset_registry.py` before prompting Flow. Sibling pipelines share `elements/cut/`. |
 | **6** | **Native 9:16 Vertical Architecture** | For Shorts, front-load prompt with tall mobile directives, sanitize horizontal words, and enforce `verify_vertical_layout` guard. |
 | **7** | **Mathematical Audio-Visual Sync** | Time-lock all scene cuts and sticker pops to Faster-Whisper `WORDS.tsv` (`line.i` notation). Zero guessed timestamps or visual drift. |
@@ -80,14 +80,14 @@ Every AI agent must memorize and enforce these 10 non-negotiable rules:
 ├── STICKERS_REGISTRY.json            # Global mutual asset index (Shorts <-> Long)
 ├── elements/
 │   └── cut/                          # Centralized transparent sticker cutouts (.png)
-├── short/                            # Dedicated Shorts Pipeline (9:16 Vertical, 40-70s)
+├── short/                            # Dedicated Shorts Pipeline (9:16 Vertical, 50-58s, ~130-150 words)
 │   ├── VO.wav / WORDS.tsv            # Punchy narration & word timestamps
 │   ├── shots/                        # Native 9:16 Flow illustrations (1536x2752)
 │   ├── elements/cut/                 # Symlinked/shared transparent stickers
 │   ├── SCENES_HYBRID.tsv             # Word-synchronized scene cuts & overlays
 │   ├── cues_pro.tsv / mix_pro.wav    # Multi-layered sound cues & master audio
 │   └── <project>_short_9x16.mp4      # Final rendered vertical Shorts video
-└── long/                             # Dedicated Long Documentary Pipeline (16:9, 5-10m)
+└── long/                             # Dedicated Long Documentary Pipeline (16:9, 4m30s-5m30s, ~680-850 words)
     ├── VO.wav / WORDS.tsv            # Calm documentary narration & word timestamps
     ├── shots/                        # Native 16:9 Flow illustrations (2752x1536)
     ├── elements/cut/                 # Symlinked/shared transparent stickers
@@ -351,9 +351,13 @@ Act 2: Myth-Flip & Historical Complication ──> Popular misconception exposed
 Act 3: Mechanical / Named Proof Loop      ──> Exact named sources, archaeological proof, physical mechanism explained
 Act 4: The Escalating Crisis / Siege      ──> Extreme environmental collapse, tactical conflict, or sensory breakdown
 Act 5: Twist Revelation & Open Loop       ──> The Vox Drop-Out (0.8s micro-silence) + paradigm-shifting discovery
-Act 6: Full-Circle Emotional Payoff       ──> Return to opening hook question with deep psychological revelation (NO subscribe begging)
+Act 6: Specific Real-World Twist Payoff   ──> Concrete historical/human payoff (NO subscribe begging, NO AI-cliché closings like "remember what lies beneath your feet")
 ```
 
+- **Distinct Short vs Long Architectures (NEVER Stretch the Short)**:
+  - **9:16 Shorts (`50–58s` strict target, ~130–150 words)**: Fast sensory hook (`0–3s`) $\to$ 1 core myth shattered $\to$ 3 escalating jaw-dropping twists $\to$ crisp thought-provoking punchline.
+  - **16:9 Long (`4m30s–5m30s` strict target, ~680–850 words)**: Multi-act documentary tension built around **Problem $\to$ Failed Naive Assumption $\to$ Genius Real Solution** chains, specific historical enemies/stakes, sensory human survival details, and a specific real-world twist payoff.
+- **Foreign Proper-Noun Phonetics (`PRONUNCIATION.json`)**: Optional project-level `PRONUNCIATION.json` (generated at Checkpoint 1, e.g. `{"Derinkuyu": "Deh-reen-koo-yoo"}`) is applied inside `kokoro_vo.py` during synthesis ONLY while preserving original spelling in `LINES.tsv` and `WORDS.tsv` captions.
 - **Retention Rules**:
   - **Present-Day Mirror Hook**: Immediately place the viewer inside the premise within 3 seconds using 2nd person ("Tum", "Aap", "Imagine you").
   - **Myth-Flip Loop**: Challenge a widespread assumption before providing the real mechanism.

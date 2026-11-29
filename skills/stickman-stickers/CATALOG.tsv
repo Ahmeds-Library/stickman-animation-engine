@@ -2,12 +2,12 @@ path	category	source	license	tags	alpha_ok	dims	origin
 assets/flow_vault/airliner_airplane.png	nature_animals	flow_vault	Owned-Flow	airliner, airplane, banking, jet, passenger, surface, toward, water	True	1693x1098	Google Flow
 assets/flow_vault/ancient_asian_bronze.png	history_ancient	flow_vault	Owned-Flow	ancient, asian, bronze, carved, chime, copper, gong, hanging, ingot, ore, small, smelt, stand, tin, wooden	True	1728x1466	Google Flow
 assets/flow_vault/ancient_chinese_bronze.png	history_ancient	flow_vault	Owned-Flow	ancient, boat, bronze, burner, chinese, copper, dragon, fleet, galley, incense, ingot, ore, powder, prow, purple, ship, smelt, tin, trail, vessel, warship, zag, zig	True	1579x1728	Google Flow
+assets/flow_vault/ancient_city_map.png	history_ancient	flow_vault	Owned-Flow	ancient, city, map	True	1974x1747	Google Flow
 assets/flow_vault/ancient_glowing_campfire.png	history_ancient	flow_vault	Owned-Flow	ancient, ash, blaze, campfire, ember, fire, flame, floating, gently, glowing, torch, upward	True	745x1127	Google Flow
 assets/flow_vault/ancient_greek_bronze.png	history_ancient	flow_vault	Owned-Flow	air, ancient, bronze, copper, flute, greek, ingot, ore, pipe, puff, puffs, smelt, sound, tin, whistle, whistling	True	1631x1419	Google Flow
 assets/flow_vault/ancient_greek_terracotta.png	history_ancient	flow_vault	Owned-Flow	ancient, arrow, clepsydra, curved, direction, greek, jar, pipe, pointer, siphon, terracotta, vector, water	True	1184x1385	Google Flow
 assets/flow_vault/ancient_paleolithic_bone.png	history_ancient	flow_vault	Owned-Flow	ancient, bone, carved, finger, flute, fossil, four, from, hole, holes, paleolithic, sabertooth, skeleton, skull, vulture, wing	True	1407x1460	Google Flow
 assets/flow_vault/ancient_weathered_leather.png	history_ancient	flow_vault	Owned-Flow	ancient, bound, historical, journal, leather, manuscript, open, page, pages, weathered	True	1782x1454	Google Flow
-assets/flow_vault/anthropologist_field_notebook.png	history_ancient	flow_vault	Owned-Flow	anthropologist, field, note, notebook, notes, pen, research	True	1708x1596	Google Flow
 assets/flow_vault/antique_1876_seth.png	money_economy	flow_vault	Owned-Flow	1876, alarm, antique, bell, brass, clock, keys, mechanical, seth, thoma, thomas, twin, up, wind	True	1277x1646	Google Flow
 assets/flow_vault/antique_round_clock.png	money_economy	flow_vault	Owned-Flow	00, am, antique, clock, cracked, face, glass, round, showing	True	1498x1496	Google Flow
 assets/flow_vault/antique_wooden_icebox.png	history_ancient	flow_vault	Owned-Flow	antique, brass, cabinet, door, hardware, icebox, open, polished, wooden	True	1003x1459	Google Flow
@@ -22,14 +22,12 @@ assets/flow_vault/burning_torch.png	nature_animals	flow_vault	Owned-Flow	ash, bl
 assets/flow_vault/campfire_circle.png	history_ancient	flow_vault	Owned-Flow	ash, blaze, campfire, circle, collapse, column, ember, encircled, fire, flame, golden, pillar, river, roaring, rounded, ruin, smooth, stone, stones, temple, torch, wreck	True	1798x1584	Google Flow
 assets/flow_vault/carved_chipped_flint.png	history_ancient	flow_vault	Owned-Flow	blade, bound, carved, chipped, cord, dagger, flint, gladius, harpoon, javelin, knife, lance, leather, pike, spear, sword, weapon	True	1383x1619	Google Flow
 assets/flow_vault/circular_24_hour.png	money_economy	flow_vault	Owned-Flow	18, 24, circular, clock, diagram, gold, highlighted, hour, minute, tiny, wedge	True	1536x1556	Google Flow
-assets/flow_vault/classic_victorian_polished.png	history_ancient	flow_vault	Owned-Flow	blowpipe, brass, classic, pea, polished, shooter, tube, victorian, yellow	True	1471x1128	Google Flow
 assets/flow_vault/clay_tablet.png	history_ancient	flow_vault	Owned-Flow	ancient, archive, baked, clay, cuneiform, document, parchment, record, royal, scroll, seal, tablet	True	1737x1596	Google Flow
 assets/flow_vault/coffee_cup.png	modern_daily	flow_vault	Owned-Flow	ceramic, coffee, cup, falling, mug, pavement, shattering	True	1549x1169	Google Flow
 assets/flow_vault/colourful_rooster_head.png	history_ancient	flow_vault	Owned-Flow	beak, colourful, crowing, head, loudly, open, rooster, sound, wave, waves	True	1502x1350	Google Flow
 assets/flow_vault/crashed_sedan.png	modern_daily	flow_vault	Owned-Flow	car, crashed, crumpled, damaged, hood, modern, sedan, smoking	True	1692x1092	Google Flow
 assets/flow_vault/creeping_vine.png	history_ancient	flow_vault	Owned-Flow	broad, climbing, creeping, green, ivy, leave, leaves, lush, vine	True	1586x1557	Google Flow
 assets/flow_vault/dead_battery.png	history_ancient	flow_vault	Owned-Flow	alkaline, battery, charge, dead, displaying, drained, heavy, meter, zero	True	859x1490	Google Flow
-assets/flow_vault/delicate_golden_bowl.png	history_ancient	flow_vault	Owned-Flow	bowl, delicate, golden, persian, rosewater, saffron, sorbet, spoon	True	1359x1613	Google Flow
 assets/flow_vault/delicate_golden_bowl_ancient_cold.png	history_ancient	flow_vault	Owned-Flow	ancient, bowl, cold, delicate, freeze, frost, golden, ice, persian, rosewater, saffron, sorbet, spoon, temperature, thermometer	True	1363x1261	Google Flow
 assets/flow_vault/detailed_scientific_diagram.png	nature_animals	flow_vault	Owned-Flow	cat, cross, detailed, diagram, eye, false, layer, lucidum, mirror, myth, reflective, reject, scientific, section, showing, stop, tapetum, wrong, x	True	547x1568	Google Flow
 assets/flow_vault/detailed_scientific_diagram_ancient_night.png	history_ancient	flow_vault	Owned-Flow	ancient, cat, cross, detailed, diagram, eye, false, layer, lucidum, mirror, myth, night, reflective, reject, scientific, section, showing, stop, tapetum, wrong, x	True	1525x1464	Google Flow
@@ -40,38 +38,30 @@ assets/flow_vault/double_helix_dna.png	science_space	flow_vault	Owned-Flow	ancie
 assets/flow_vault/double_helix_dna_ancient_night.png	science_space	flow_vault	Owned-Flow	ancient, dna, double, gene, genetic, genome, glowing, helix, memory, night, strand, survival, symbol, symbols	True	1341x1543	Google Flow
 assets/flow_vault/dramatic_acacia_tree.png	nature_animals	flow_vault	Owned-Flow	acacia, dramatic, golden, grass, patch, silhouette, small, tree	True	1276x1232	Google Flow
 assets/flow_vault/dramatic_acacia_tree_ancient_night.png	history_ancient	flow_vault	Owned-Flow	acacia, ancient, dramatic, golden, grass, night, patch, silhouette, small, tree	True	1678x1377	Google Flow
-assets/flow_vault/earthenware_clay_jug.png	history_ancient	flow_vault	Owned-Flow	clay, cold, earthenware, filled, freeze, frost, ice, jug, milk, temperature, thermometer	True	1431x1454	Google Flow
-assets/flow_vault/earthenware_clay_jug_ancient_cold.png	history_ancient	flow_vault	Owned-Flow	ancient, clay, cold, earthenware, filled, freeze, frost, ice, jug, milk, temperature, thermometer	True	1222x1415	Google Flow
+assets/flow_vault/earthenware_clay_jug.png	nature_animals	flow_vault	Owned-Flow	boat, clay, earthenware, fleet, galley, jug, prow, ship, terracotta, vessel, warship, water	True	1222x1415	Google Flow
 assets/flow_vault/flint_blade.png	history_ancient	flow_vault	Owned-Flow	blade, carved, chipped, collapse, column, dagger, flint, gladius, harpoon, javelin, knife, lance, pike, pillar, ruin, silcrete, spear, stone, sword, temple, weapon, wreck	True	1580x1574	Google Flow
 assets/flow_vault/floating_golden_musical.png	history_ancient	flow_vault	Owned-Flow	echoing, floating, golden, musical, note, notes, soft, spiral	True	1608x1512	Google Flow
 assets/flow_vault/glass_bottle_wine.png	nature_animals	flow_vault	Owned-Flow	bottle, bucket, chilling, cold, freeze, frost, glass, ice, temperature, thermometer, water, wine	True	1276x1674	Google Flow
-assets/flow_vault/glowing_golden_circular.png	history_ancient	flow_vault	Owned-Flow	armor, buckler, circular, defense, glowing, golden, icon, perimeter, scutum, shield	True	1362x1393	Google Flow
-assets/flow_vault/glowing_golden_circular_ancient_night.png	history_ancient	flow_vault	Owned-Flow	ancient, armor, buckler, circular, defense, glowing, golden, icon, night, perimeter, scutum, shield	True	1730x1728	Google Flow
-assets/flow_vault/glowing_neon_city.png	history_ancient	flow_vault	Owned-Flow	billboard, blue, city, electric, glowing, hot, neon, pink, sign	True	1411x1352	Google Flow
-assets/flow_vault/glowing_yellow_snooze.png	history_ancient	flow_vault	Owned-Flow	button, floating, glowing, icon, icons, small, snooze, yellow, zzz	True	1364x1124	Google Flow
-assets/flow_vault/golden_youtube_play.png	history_ancient	flow_vault	Owned-Flow	ancient, badge, golden, night, nights, play, reading, youtube	True	1312x1456	Google Flow
-assets/flow_vault/gorilla_badge.png	nature_animals	flow_vault	Owned-Flow	badge, circular, conservation, expressive, face, gorilla, mountain, wildlife	True	1590x1581	Google Flow
 assets/flow_vault/groma.png	history_ancient	flow_vault	Owned-Flow	arms, bobs, brass, centered, cross, false, four, groma, hanging, instrument, lead, myth, plumb, reject, roman, stop, surveying, tripod, wooden, wrong, x	True	719x1651	Google Flow
-assets/flow_vault/heavy_19th_century.png	history_ancient	flow_vault	Owned-Flow	19th, century, cold, cutting, drawn, freeze, frost, heavy, horse, ice, iron, plow, temperature, thermometer	True	1792x1182	Google Flow
 assets/flow_vault/heavy_antique_bronze.png	history_ancient	flow_vault	Owned-Flow	antique, attached, ball, bronze, copper, heavy, ingot, metal, ore, red, silk, smelt, thin, thread, tin	True	878x1529	Google Flow
 assets/flow_vault/heavy_forged_black.png	history_ancient	flow_vault	Owned-Flow	antique, black, forged, heavy, iron, nail, pointed, tip	True	605x1455	Google Flow
 assets/flow_vault/heavy_forged_steel.png	history_ancient	flow_vault	Owned-Flow	deadbolt, forged, heavy, key, lock, mechanism, steel	True	1605x1623	Google Flow
 assets/flow_vault/heavy_forged_steel_ancient_night.png	history_ancient	flow_vault	Owned-Flow	ancient, deadbolt, forged, heavy, key, lock, mechanism, night, steel	True	1190x918	Google Flow
 assets/flow_vault/horned_helmet.png	history_ancient	flow_vault	Owned-Flow	bronze, cheek, copper, galea, guard, guards, headgear, helm, helmet, horned, ingot, ore, smelt, tin, warrior	True	1606x1559	Google Flow
 assets/flow_vault/human_skull.png	nature_animals	flow_vault	Owned-Flow	bone, fossil, fossilized, healthy, human, jaw, sabertooth, showing, skeleton, skull, teeth, white	True	1631x1114	Google Flow
-assets/flow_vault/luxury_memory_foam.png	money_economy	flow_vault	Owned-Flow	800, foam, luxury, mattress, memory, price, showing, tag	True	1540x1513	Google Flow
-assets/flow_vault/luxury_memory_foam_ancient_night.png	history_ancient	flow_vault	Owned-Flow	800, ancient, foam, luxury, mattress, memory, night, price, showing, tag	True	1642x1189	Google Flow
+assets/flow_vault/iron_chisel.png	history_ancient	flow_vault	Owned-Flow	chisel, iron	True	1513x1152	Google Flow
 assets/flow_vault/menacing_sabertooth_cat.png	nature_animals	flow_vault	Owned-Flow	arrow, bone, cat, curved, direction, fang, fangs, fossil, long, menacing, pointer, sabertooth, skeleton, skull, vector, white	True	1178x1540	Google Flow
 assets/flow_vault/menacing_sabertooth_cat_ancient_night.png	nature_animals	flow_vault	Owned-Flow	ancient, arrow, bone, cat, curved, direction, fang, fangs, fossil, long, menacing, night, pointer, sabertooth, skeleton, skull, vector, white	True	1202x1380	Google Flow
 assets/flow_vault/milestone.png	history_ancient	flow_vault	Owned-Flow	carved, centered, cylindrical, from, marble, milestone, numeral, numerals, roman, white	True	679x1550	Google Flow
+assets/flow_vault/millstone_door.png	history_ancient	flow_vault	Owned-Flow	door, millstone	True	1584x1731	Google Flow
 assets/flow_vault/miswak_twig.png	history_ancient	flow_vault	Owned-Flow	brown, frayed, miswak, twig, wooden	True	1308x1261	Google Flow
 assets/flow_vault/modern_smartphone_displaying.png	modern_daily	flow_vault	Owned-Flow	cellular, device, display, displaying, electronic, light, mobile, modern, phone, screen, smartphone	True	1615x1347	Google Flow
 assets/flow_vault/myrrh_resin.png	history_ancient	flow_vault	Owned-Flow	amber, golden, lump, myrrh, resin	True	1050x822	Google Flow
 assets/flow_vault/ochre_pigment.png	history_ancient	flow_vault	Owned-Flow	carved, collapse, column, crimson, hematite, ochre, pigment, pillar, red, rich, ruin, stick, stone, temple, wreck	True	991x1452	Google Flow
+assets/flow_vault/olive_oil_lamp.png	history_ancient	flow_vault	Owned-Flow	lamp, oil, olive	True	1474x956	Google Flow
 assets/flow_vault/ornate_antique_roman.png	history_ancient	flow_vault	Owned-Flow	antique, chalice, condensation, frosted, ornate, roman, silver, wine	True	1023x1655	Google Flow
 assets/flow_vault/pair_luminou_luminous.png	history_ancient	flow_vault	Owned-Flow	darkness, eyes, glowing, luminou, luminous, pair, predator, reflective, yellow	True	1186x1528	Google Flow
 assets/flow_vault/pair_luminou_luminous_ancient_night.png	history_ancient	flow_vault	Owned-Flow	ancient, darkness, eyes, glowing, luminou, luminous, night, pair, predator, reflective, yellow	True	1604x580	Google Flow
-assets/flow_vault/peaceful_crescent_moon.png	nature_animals	flow_vault	Owned-Flow	cloud, crescent, moon, peaceful, resting, sleep, soft, symbol, symbols, zzz	True	1482x1495	Google Flow
 assets/flow_vault/plastic_toothbrush.png	history_ancient	flow_vault	Owned-Flow	blue, brush, foam, mint, nylon, plastic, toothbrush, toothpaste	True	912x1662	Google Flow
 assets/flow_vault/power_station.png	history_ancient	flow_vault	Owned-Flow	cable, cables, electrical, grid, power, pylon, sparking, station, transmission	True	1328x1378	Google Flow
 assets/flow_vault/roaring_golden_orange.png	nature_animals	flow_vault	Owned-Flow	ash, blaze, campfire, crackling, ember, fire, flame, golden, logs, orange, rising, roaring, spark, sparks, torch	True	1314x1320	Google Flow
@@ -80,14 +70,10 @@ assets/flow_vault/roman_soldier.png	history_ancient	flow_vault	Owned-Flow	armor,
 assets/flow_vault/round_medieval_hammered.png	money_economy	flow_vault	Owned-Flow	bronze, copper, dish, hammered, ingot, medieval, ore, pewter, plate, round, smelt, tin	True	1673x1674	Google Flow
 assets/flow_vault/rust_flake.png	nature_animals	flow_vault	Owned-Flow	bolt, encrusted, flake, iron, orange, rust, steel, weathered	True	907x1536	Google Flow
 assets/flow_vault/rustic_carved_brown.png	nature_animals	flow_vault	Owned-Flow	brown, carved, clear, cup, dried, dripping, drop, drops, gourd, rustic, water	True	1610x1684	Google Flow
-assets/flow_vault/scientific_field_researcher.png	money_economy	flow_vault	Owned-Flow	activity, clipboard, field, graph, graphs, hadza, notebook, researcher, scientific, sleep	True	1578x1668	Google Flow
 assets/flow_vault/seashell_pile.png	nature_animals	flow_vault	Owned-Flow	black, fresh, limpet, limpets, mound, mussel, mussels, ocean, open, pile, seashell, shiny	True	1671x1123	Google Flow
-assets/flow_vault/skull_fossil.png	history_ancient	flow_vault	Owned-Flow	ancient, bone, cracked, desert, dry, earth, embedded, fossil, human, prehistoric, sabertooth, skeleton, skull	True	1635x1649	Google Flow
 assets/flow_vault/sleek_modern_refrigerator.png	history_ancient	flow_vault	Owned-Flow	blue, cold, door, freeze, frost, glowing, ice, interior, light, modern, open, refrigerator, sleek, temperature, thermometer	True	1231x1062	Google Flow
 assets/flow_vault/sleek_modern_refrigerator_ancient_cold.png	history_ancient	flow_vault	Owned-Flow	ancient, blue, cold, door, freeze, frost, glowing, ice, interior, light, modern, open, refrigerator, sleek, temperature, thermometer	True	804x1277	Google Flow
 assets/flow_vault/sleek_modern_smartphone.png	modern_daily	flow_vault	Owned-Flow	app, cellular, device, mobile, modern, phone, screen, sleek, smartphone, touch	True	1496x1328	Google Flow
-assets/flow_vault/sleek_modern_white.png	history_ancient	flow_vault	Owned-Flow	beam, light, modern, rays, sleek, switch, wall, white, yellow	True	1092x1133	Google Flow
-assets/flow_vault/sleek_modern_white_ancient_night.png	history_ancient	flow_vault	Owned-Flow	ancient, beam, light, modern, night, rays, sleek, switch, wall, white, yellow	True	1758x1524	Google Flow
 assets/flow_vault/small_pile_dried.png	history_ancient	flow_vault	Owned-Flow	dried, green, hard, peas, pile, small	True	1150x689	Google Flow
 assets/flow_vault/sparkling_clear_square.png	history_ancient	flow_vault	Owned-Flow	block, clear, cold, freeze, frost, ice, natural, sparkling, square, temperature, thermometer	True	1268x1328	Google Flow
 assets/flow_vault/steaming_clay_mug.png	history_ancient	flow_vault	Owned-Flow	brew, chamomile, clay, herbal, mug, steaming, warm	True	1415x1610	Google Flow
@@ -97,15 +83,13 @@ assets/flow_vault/stylized_human_eye_ancient_night.png	history_ancient	flow_vaul
 assets/flow_vault/sugar_cube.png	history_ancient	flow_vault	Owned-Flow	cube, refined, stack, sugar, white	True	1420x1250	Google Flow
 assets/flow_vault/tall_ivory_beeswax.png	editorial_accents	flow_vault	Owned-Flow	beeswax, black, candle, distinct, horizontal, hour, ivory, marked, measurement, ring, rings, tall	True	502x1634	Google Flow
 assets/flow_vault/tall_prehistoric_wooden.png	history_ancient	flow_vault	Owned-Flow	flint, harpoon, javelin, lance, pike, prehistoric, razor, sharp, spear, tall, tip, wooden	True	271x1719	Google Flow
-assets/flow_vault/tall_wall_desert.png	history_ancient	flow_vault	Owned-Flow	blocking, desert, rays, sun, tall, wall	True	1646x1572	Google Flow
-assets/flow_vault/tall_wall_desert_ancient_cold.png	history_ancient	flow_vault	Owned-Flow	ancient, blocking, cold, desert, freeze, frost, ice, rays, sun, tall, temperature, thermometer, wall	True	1551x1434	Google Flow
 assets/flow_vault/thermometer_freeze.png	science_space	flow_vault	Owned-Flow	below, cold, crystal, crystals, freeze, frost, glass, ice, icy, into, mercury, plunging, temperature, thermometer, vintage, zero	True	1724x1658	Google Flow
 assets/flow_vault/tin_ingot.png	money_economy	flow_vault	Owned-Flow	ancient, block, bronze, copper, heavy, ingot, metal, ore, oxhide, shaped, smelt, tin	True	1768x1206	Google Flow
-assets/flow_vault/tribal_storytelling_pie.png	money_economy	flow_vault	Owned-Flow	19, 81, chart, chat, cross, everyday, false, myth, myths, pie, reject, showing, stop, storytelling, tribal, wrong, x	True	1676x1681	Google Flow
 assets/flow_vault/two_rough_gray.png	history_ancient	flow_vault	Owned-Flow	bright, collapse, column, flashe, flashes, flint, gray, harpoon, javelin, lance, pike, pillar, rough, ruin, sparking, spear, stone, stones, strike, temple, two, wreck, yellow	True	244x1732	Google Flow
 assets/flow_vault/unglazed_terracotta_clay.png	nature_animals	flow_vault	Owned-Flow	clay, clear, drop, drops, pot, sand, terracotta, unglazed, water, wet	True	1756x1887	Google Flow
 assets/flow_vault/unglazed_terracotta_clay_ancient_cold.png	history_ancient	flow_vault	Owned-Flow	ancient, clay, clear, cold, drop, drops, freeze, frost, ice, pot, sand, temperature, terracotta, thermometer, unglazed, water, wet	True	1873x1948	Google Flow
 assets/flow_vault/urine_vial.png	history_ancient	flow_vault	Owned-Flow	glass, roman, urine, vial, yellow	True	941x1266	Google Flow
+assets/flow_vault/ventilation_shaft.png	history_ancient	flow_vault	Owned-Flow	shaft, ventilation	True	825x1707	Google Flow
 assets/flow_vault/very_long_flexible.png	history_ancient	flow_vault	Owned-Flow	at, bamboo, flexible, long, loop, pole, tapping, thin, tip, very, wire	True	1596x1651	Google Flow
 assets/flow_vault/volcano_cone.png	nature_animals	flow_vault	Owned-Flow	bright, cone, erupting, lava, massive, mountain, red, smoke, smoking, spark, sparks, volcanic, volcano	True	1499x1448	Google Flow
 assets/flow_vault/warship_prow.png	history_ancient	flow_vault	Owned-Flow	ancient, boat, carved, fleet, galley, prow, ram, ship, vessel, warship, wooden	True	1063x1082	Google Flow
@@ -113,6 +97,7 @@ assets/flow_vault/water_pressure_gauge.png	nature_animals	flow_vault	Owned-Flow	
 assets/flow_vault/wheat_grain.png	nature_animals	flow_vault	Owned-Flow	ancient, crop, dried, drought, famine, food, grain, harvest, stalk, wheat, withered	True	863x1503	Google Flow
 assets/flow_vault/wild_dog_pack.png	history_ancient	flow_vault	Owned-Flow	alert, canine, dog, ears, feral, hunting, pack, proud, standing, wild	True	1439x1645	Google Flow
 assets/flow_vault/wild_meadow_flower.png	history_ancient	flow_vault	Owned-Flow	blooming, dandelion, flower, fresh, grass, meadow, wild, yellow	True	843x1386	Google Flow
+assets/flow_vault/wine_press_barrel.png	history_ancient	flow_vault	Owned-Flow	barrel, press, wine	True	1006x1658	Google Flow
 assets/flow_vault/wise_nocturnal_owl.png	history_ancient	flow_vault	Owned-Flow	branch, nocturnal, owl, perching, starlight, under, wise	True	1172x1268	Google Flow
 assets/flow_vault/wooden_barrel_overflowing.png	history_ancient	flow_vault	Owned-Flow	barrel, insulation, light, overflowing, pine, sawdust, wood, wooden	True	1855x1895	Google Flow
 assets/flow_vault/wooden_bucket_full.png	history_ancient	flow_vault	Owned-Flow	bucket, full, grey, mortar, sarooj, thick, trowel, wooden	True	1340x1484	Google Flow
